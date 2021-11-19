@@ -12,7 +12,7 @@ BEOS_MIMESET := mimeset
 # Linker flags
 LDFLAGS += -L/boot/home/config/lib
 LDFLAGS += -L/boot/common/lib
-LDFLAGS += -lbe -ltranslation -ltracker -lcolumnlistview -lnetwork
+LDFLAGS += -lbe -ltranslation -lcolumnlistview -ltracker -lnetwork
 ifeq ($(CC_MAJOR),2)
     LDFLAGS += -lstdc++.r4
 else
