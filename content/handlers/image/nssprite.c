@@ -113,9 +113,13 @@ static bool nssprite_convert(struct content *c)
 	struct rosprite_area* sprite_area;
 	ERRCHK(rosprite_load(rosprite_mem_reader, ctx, &sprite_area));
 	rosprite_destroy_mem_context(ctx);
+	ctx = NULL;
 	nssprite->sprite_area = sprite_area;
 
-	assert(sprite_area->sprite_count > 0);
+	if (sprite_area->sprite_count == 0 || sprite_area->sprites == NULL) {
+		content_broadcast_error(c, NSERROR_SPRITE_ERROR, NULL);
+		return false;
+	}
 
 	struct rosprite* sprite = sprite_area->sprites[0];
 
