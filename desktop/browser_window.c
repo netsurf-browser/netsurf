@@ -638,7 +638,7 @@ static void browser_window_refresh(void *p)
 	content_invalidate_reuse_data(bw->current_content);
 
 	url = hlcache_handle_get_url(bw->current_content);
-	if ((url == NULL) || (nsurl_compare(url, refresh, NSURL_COMPLETE))) {
+	if ((url == NULL) || (!nsurl_compare(url, refresh, NSURL_COMPLETE))) {
 		flags |= BW_NAVIGATE_HISTORY;
 	}
 
