@@ -720,7 +720,7 @@ der_to_certinfo(const uint8_t *der,
 
 	/* not before date */
 	mem = BIO_new(BIO_s_mem());
-	ASN1_TIME_print(mem, X509_get_notBefore(cert));
+	ASN1_TIME_print(mem, X509_get0_notBefore(cert));
 	BIO_get_mem_ptr(mem, &buf);
 	(void) BIO_set_close(mem, BIO_NOCLOSE);
 	BIO_free(mem);
@@ -733,7 +733,7 @@ der_to_certinfo(const uint8_t *der,
 	/* not after date */
 	mem = BIO_new(BIO_s_mem());
 	ASN1_TIME_print(mem,
-			X509_get_notAfter(cert));
+			X509_get0_notAfter(cert));
 	BIO_get_mem_ptr(mem, &buf);
 	(void) BIO_set_close(mem, BIO_NOCLOSE);
 	BIO_free(mem);
@@ -806,7 +806,7 @@ der_to_certinfo(const uint8_t *der,
 	xname_to_info(X509_get_subject_name(cert), &info->subject_name);
 
 	/* public key */
-	pkey_to_info(X509_get_pubkey(cert), &info->public_key);
+	pkey_to_info(X509_get0_pubkey(cert), &info->public_key);
 
 	X509_free(cert);
 
