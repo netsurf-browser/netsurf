@@ -324,7 +324,7 @@ static nserror amiga_bm_nsfont_split(const plot_font_style_t *fstyle,
 			*char_offset = co;
 		}
 	} else {
-		*actual_x = TextLength(&temp_rp, localtext, offset);
+		*actual_x = TextLength(&temp_rp, localtext, len_localtext);
 		*char_offset = length;
 	}
 
