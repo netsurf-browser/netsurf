@@ -636,8 +636,6 @@ pkey_to_info(EVP_PKEY *pkey, struct ns_cert_pkey *ikey)
 		break;
 	}
 
-	EVP_PKEY_free(pkey);
-
 	return res;
 }
 
