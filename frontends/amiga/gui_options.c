@@ -63,6 +63,7 @@
 #include "utils/nsurl.h"
 #include "utils/messages.h"
 #include "utils/nsoption.h"
+#include "utils/log.h"
 #include "netsurf/browser_window.h"
 #include "desktop/searchweb.h"
 #include "netsurf/window.h"
@@ -385,7 +386,7 @@ static void ami_gui_opts_set_default_fonts(struct ami_gui_opts_window *gow, BOOL
 	}
 }
 
-static void ami_gui_opts_setup(struct ami_gui_opts_window *gow)
+static void ami_gui_opts_setup(struct ami_gui_opts_window *gow, BOOL ntlm_disable)
 {
 	tabs[0] = (char *)ami_utf8_easy((char *)messages_get("con_general"));
 	tabs[1] = (char *)ami_utf8_easy((char *)messages_get("Display"));
@@ -414,7 +415,11 @@ static void ami_gui_opts_setup(struct ami_gui_opts_window *gow)
 	proxyopts[0] = (char *)ami_utf8_easy((char *)messages_get("ProxyNone"));
 	proxyopts[1] = (char *)ami_utf8_easy((char *)messages_get("ProxyNoAuth"));
 	proxyopts[2] = (char *)ami_utf8_easy((char *)messages_get("ProxyBasic"));
-	proxyopts[3] = (char *)ami_utf8_easy((char *)messages_get("ProxyNTLM"));
+	if(ntlm_disable) {
+		proxyopts[3] = NULL;
+	} else {
+		proxyopts[3] = (char *)ami_utf8_easy((char *)messages_get("ProxyNTLM"));
+	}
 	proxyopts[4] = NULL;
 
 	dnsopts[0] = (char *)ami_utf8_easy((char *)messages_get("DNSSystem"));
@@ -623,6 +628,7 @@ void ami_gui_opts_open(void)
 	BOOL download_notify_disabled = FALSE, tab_always_show_disabled = FALSE;
 	BOOL ptr_disable = FALSE;
 	BOOL dns_disable = TRUE;
+	BOOL ntlm_disable = TRUE;
 	uint16 dnsoptsselected = 0;
 	curl_version_info_data *cvid = curl_version_info(CURLVERSION_NOW);
 	char *homepage_url_lc = NULL;
@@ -638,11 +644,26 @@ void ami_gui_opts_open(void)
 
 	homepage_url_lc = ami_utf8_easy(nsoption_charp(homepage_url));
 
-	/* Check is libcurl was built against c-ares and enable the DNS options if so
+	/* Check if libcurl was built against c-ares and enable the DNS options if so
 	 * TODO: Query bsdsocket for the same tag c-ares uses to fetch the DNS servers
 	 * and prevent switching to the System DNS option if not available.
 	 */
-	if(cvid->ares != NULL) dns_disable = FALSE;
+	if(cvid->ares != NULL) {
+		dns_disable = FALSE;
+		NSLOG(netsurf, INFO, "libcurl using c-ares (%s)", cvid->ares);
+	}
+	
+	const char * const *feat = cvid->feature_names;
+	do {
+		NSLOG(netsurf, INFO, "libcurl feature: %s", *feat);
+		if(strcmp(*feat, "NTLM") == 0) {
+			/* Enable NTLM auth */
+			NSLOG(netsurf, INFO, "Enabling NTLM proxy authentication");
+			ntlm_disable = FALSE;
+		}
+		feat++;
+	} while(*feat != NULL);
+	
 	if(nsoption_bool(dns_override) == true) dnsoptsselected = 1;
 
 #ifdef __amigaos4__
@@ -688,6 +709,10 @@ void ami_gui_opts_open(void)
 		{
 			case OPTION_HTTP_PROXY_AUTH_BASIC:
 			case OPTION_HTTP_PROXY_AUTH_NTLM:
+				if(ntlm_disable) {
+					/* If no NTLM force basic auth */
+					proxytype = OPTION_HTTP_PROXY_AUTH_BASIC + 1;
+				}
 				proxyauthdisabled = FALSE;
 			case OPTION_HTTP_PROXY_AUTH_NONE:
 				proxyhostdisabled = FALSE;
@@ -759,7 +784,7 @@ void ami_gui_opts_open(void)
 		gow = calloc(1, sizeof(struct ami_gui_opts_window));
 		if(gow == NULL) return;
 
-		ami_gui_opts_setup(gow);
+		ami_gui_opts_setup(gow, ntlm_disable);
 
 		gow->objects[OID_MAIN] = WindowObj,
 			WA_ScreenTitle, ami_gui_get_screen_title(),
