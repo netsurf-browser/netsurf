@@ -450,8 +450,8 @@ ami_bitmap(struct gui_globals *glob, int x, int y, int width, int height, struct
 		return NSERROR_OK;
 	}
 
-	if (((x + width) < glob->rect.MinX) ||
-	    ((y + height) < glob->rect.MinY) ||
+	if (((x + width) <= glob->rect.MinX) ||
+	    ((y + height) <= glob->rect.MinY) ||
 	    (x > glob->rect.MaxX) ||
 	    (y > glob->rect.MaxY)) {
 		return NSERROR_OK;
@@ -919,8 +919,8 @@ ami_path(const struct redraw_context *ctx,
 			p_c.x = p[i+5];
 			p_c.y = p[i+6];
 
-			for (float t = 0.0; t <= 1.0; t += 0.1) {
-				ami_bezier(&cur_p, &p_a, &p_b, &p_c, t, &p_r);
+			for (int t = 0; t <= 10; t += 1) {
+				ami_bezier(&cur_p, &p_a, &p_b, &p_c, (float)(t / 10), &p_r);
 				if (pstyle->fill_colour != NS_TRANSPARENT) {
 					if (AreaDraw(glob->rp, p_r.x, p_r.y) == -1) {
 						NSLOG(netsurf, INFO,
@@ -984,7 +984,7 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 		colour bg,
 		bitmap_flags_t flags)
 {
-	int xf,yf,xm,ym,oy,ox;
+	int xf,yf,oy,ox;
 	struct BitMap *tbm = NULL;
 	bool repeat_x = (flags & BITMAPF_REPEAT_X);
 	bool repeat_y = (flags & BITMAPF_REPEAT_Y);
