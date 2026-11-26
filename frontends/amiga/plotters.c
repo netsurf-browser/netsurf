@@ -444,7 +444,9 @@ ami_bitmap(struct gui_globals *glob, int x, int y, int width, int height, struct
 {
 	NSLOG(plot, DEEPDEBUG, "[ami_plotter] Entered ami_bitmap()");
 	
+#ifdef __amigaos4__
 	struct Screen *scrn = ami_gui_get_screen();
+#endif
 	struct BitMap *tbm;
 
 	if (!width || !height) {
@@ -465,7 +467,7 @@ ami_bitmap(struct gui_globals *glob, int x, int y, int width, int height, struct
 
 	NSLOG(plot, DEEPDEBUG, "[ami_plotter] ami_bitmap() got native bitmap");
 
-#if 0 //def __amigaos4__
+#ifdef __amigaos4__
 	if (__builtin_expect((GfxBase->LibNode.lib_Version >= 53) &&
 			     (glob->palette_mapped == false), 1)) {
 		uint32 comptype = COMPOSITE_Src_Over_Dest;
@@ -1014,7 +1016,9 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 		return NSERROR_OK;
 	}
 	
+#ifdef __amigaos4__
 	struct Screen *scrn = ami_gui_get_screen();
+#endif
 
 	ox = x;
 	oy = y;
@@ -1043,10 +1047,18 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 	ULONG tag = TAG_IGNORE, tag_data, minterm = 0xc0;
 	
 #ifdef __amigaos4__
+	uint32 comptype = COMPOSITE_Src_Over_Dest;
+	uint32 compflags = COMPFLAG_IgnoreDestAlpha;
+	
 	if(glob->palette_mapped == false) {
 		tag = BLITA_UseSrcAlpha;
 		tag_data = TRUE;
 		minterm = 0xc0;
+		
+		if(amiga_bitmap_get_opaque(bitmap)) {
+			compflags |= COMPFLAG_SrcAlphaOverride;
+			comptype = COMPOSITE_Src;
+		}
 	} else {
 #endif
 		if((tag_data = (ULONG)ami_bitmap_get_mask(bitmap, width, height, tbm))) {
@@ -1057,6 +1069,8 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 	}
 #endif
 
+
+
 	/* tile down and across to extents */
 	for (x = sx; x <= ex; x += width) {
 		for (y = sy; y <= ey; y += height) {
@@ -1065,8 +1079,8 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 			if(__builtin_expect((GfxBase->LibNode.lib_Version >= 53) &&
 					(glob->palette_mapped == false), 1)) {
 
-				CompositeTags(COMPOSITE_Src_Over_Dest, tbm, glob->rp->BitMap,
-					COMPTAG_Flags, COMPFLAG_IgnoreDestAlpha,
+				CompositeTags(comptype, tbm, glob->rp->BitMap,
+					COMPTAG_Flags, compflags,
 					COMPTAG_DestX, glob->rect.MinX,
 					COMPTAG_DestY, glob->rect.MinY,
 					COMPTAG_DestWidth, glob->rect.MaxX - glob->rect.MinX + 1,
