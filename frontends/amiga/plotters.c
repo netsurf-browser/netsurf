@@ -443,6 +443,7 @@ static nserror
 ami_bitmap(struct gui_globals *glob, int x, int y, int width, int height, struct bitmap *bitmap, colour bg)
 {
 	NSLOG(plot, DEEPDEBUG, "[ami_plotter] Entered ami_bitmap()");
+	
 	struct Screen *scrn = ami_gui_get_screen();
 	struct BitMap *tbm;
 
@@ -464,7 +465,7 @@ ami_bitmap(struct gui_globals *glob, int x, int y, int width, int height, struct
 
 	NSLOG(plot, DEEPDEBUG, "[ami_plotter] ami_bitmap() got native bitmap");
 
-#ifdef __amigaos4__
+#if 0 //def __amigaos4__
 	if (__builtin_expect((GfxBase->LibNode.lib_Version >= 53) &&
 			     (glob->palette_mapped == false), 1)) {
 		uint32 comptype = COMPOSITE_Src_Over_Dest;

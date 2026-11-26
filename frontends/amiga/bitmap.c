@@ -60,9 +60,9 @@
 #include "amiga/rtg.h"
 #include "amiga/schedule.h"
 
-// disable use of "triangle mode" for scaling
-#ifdef AMI_NS_TRIANGLE_SCALING
-#undef AMI_NS_TRIANGLE_SCALING
+// enable use of "triangle mode" for scaling
+#ifndef AMI_NS_TRIANGLE_SCALING
+#define AMI_NS_TRIANGLE_SCALING 1
 #endif
 
 struct bitmap {
@@ -102,9 +102,9 @@ struct vertex {
 		VTX(1, DX + DW, DY,      SX + SW, SY); \
 		VTX(2, DX,      DY + DH, SX,      SY + SH); \
 		VTX(3, DX + DW, DY,      SX + SW, SY); \
-		VTX(4, DX,      DY + DH, SX,      SY + SH); \
-		VTX(5, DX + DW, DY + DH, SX + SW, SY + SH);
-
+		VTX(4, DX + DW, DY + DH, SX + SW, SY + SH); \
+		VTX(5, DX,      DY + DH, SX,      SY + SH);
+		
 static APTR pool_bitmap = NULL;
 static bool guigfx_warned = false;
 
