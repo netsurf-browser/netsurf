@@ -985,7 +985,7 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 		colour bg,
 		bitmap_flags_t flags)
 {
-	int xf,yf,oy,ox;
+	int oy,ox;
 	struct BitMap *tbm = NULL;
 	bool repeat_x = (flags & BITMAPF_REPEAT_X);
 	bool repeat_y = (flags & BITMAPF_REPEAT_Y);
@@ -1031,17 +1031,14 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 	if (oy < 0) {
 		oy = -oy;
 	}
-	if (repeat_x) {
-		xf = glob->rect.MaxX;
-	} else {
-		xf = x + width;
-	}
-
-	if (repeat_y) {
-		yf = glob->rect.MaxY;
-	} else {
-		yf = y + height;
-	}
+	
+	/* Set the start origin according to the repeat flags */
+	int sx = repeat_x ? -ox : x;
+	int sy = repeat_y ? -oy : y;
+	
+	/* Set the end position according to the repeat flags */
+	int ex = repeat_x ? glob->rect.MaxX : x;
+	int ey = repeat_y ? glob->rect.MaxY : y;
 	
 	ULONG tag = TAG_IGNORE, tag_data, minterm = 0xc0;
 	
@@ -1061,8 +1058,8 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 #endif
 
 	/* tile down and across to extents */
-	for (x = -ox; x <= xf; x += width) {
-		for (y = -oy; y <= yf; y += height) {
+	for (x = sx; x <= ex; x += width) {
+		for (y = sy; y <= ey; y += height) {
 
 #ifdef __amigaos4__
 			if(__builtin_expect((GfxBase->LibNode.lib_Version >= 53) &&
