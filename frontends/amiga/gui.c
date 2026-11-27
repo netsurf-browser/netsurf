@@ -5471,6 +5471,7 @@ static void ami_gui_close_tabs(struct gui_window_2 *gwin, bool other_tabs)
 
 		do {
 			ntab=GetSucc(tab);
+			if(ntab == gwin->new_tab_tab) ntab = NULL;
 			GetClickTabNodeAttrs(tab,
 								TNA_UserData,&gw,
 								TAG_DONE);
