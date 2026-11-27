@@ -1004,18 +1004,6 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 		return ami_bitmap(glob, x, y, width, height, bitmap, bg);
 	}
 
-	/* If it is a one pixel transparent image, we are wasting our time */
-	if ((amiga_bitmap_get_opaque(bitmap) == false) &&
-	    (bitmap_get_width(bitmap) == 1) &&
-	    (bitmap_get_height(bitmap) == 1)) {
-		return NSERROR_OK;
-	}
-
-	tbm = ami_bitmap_get_native(bitmap, width, height, glob->palette_mapped, glob->rp->BitMap, bg);
-	if (!tbm) {
-		return NSERROR_OK;
-	}
-	
 #ifdef __amigaos4__
 	struct Screen *scrn = ami_gui_get_screen();
 #endif
@@ -1043,6 +1031,32 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 	/* Set the end position according to the repeat flags */
 	int ex = repeat_x ? glob->rect.MaxX : x;
 	int ey = repeat_y ? glob->rect.MaxY : y;
+
+	/* Optimise one pixel image tiles */
+	if ((bitmap_get_width(bitmap) == 1) &&
+	    (bitmap_get_height(bitmap) == 1)) {
+			
+		if(amiga_bitmap_get_opaque(bitmap) == false) {
+			/* Transparent pixels don't need plotting */
+			return NSERROR_OK;
+		}
+		
+		char *bbuf = amiga_bitmap_get_buffer(bitmap);
+		colour fill = (bbuf[0] << 24) | 
+						(bbuf[3] << 16) |
+						(bbuf[2] << 8) |
+						(bbuf[1]);
+		ami_plot_setapen(glob, glob->rp, fill);
+		
+		RectFill(glob->rp, sx, sy, ex, ey);
+
+		return NSERROR_OK;
+	}
+	
+	tbm = ami_bitmap_get_native(bitmap, width, height, glob->palette_mapped, glob->rp->BitMap, bg);
+	if (!tbm) {
+		return NSERROR_OK;
+	}
 	
 	ULONG tag = TAG_IGNORE, tag_data, minterm = 0xc0;
 	
