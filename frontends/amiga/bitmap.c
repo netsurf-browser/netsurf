@@ -601,7 +601,8 @@ static inline struct BitMap *ami_bitmap_get_generic(struct bitmap *bitmap,
 									friendbm, AMI_BITMAP_FORMAT);
 #ifdef __amigaos4__
 		if(__builtin_expect(((GfxBase->LibNode.lib_Version >= 53) &&
-			(type == AMI_NSBM_TRUECOLOUR)), 1)) {
+			(type == AMI_NSBM_TRUECOLOUR) &&
+			((bitmap->width > 10) && (bitmap->height > 10) && (width > 10) && (height > 10))), 1)) {
 			/* AutoDoc says v52, but this function isn't in OS4.0, so checking for v53 (OS4.1)
 			 * Additionally, when we use friend BitMaps in non 32-bit modes it freezes the OS */
 
