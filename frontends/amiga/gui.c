@@ -3224,7 +3224,7 @@ static BOOL ami_gui_event(void *w)
 				struct bitmap *bm = NULL;
 				browser_window_history_get_thumbnail(gwin->gw->bw,
 								     &bm);
-				if(gwin->dobj = amiga_icon_from_bitmap(bm)) {
+				if((gwin->dobj = amiga_icon_from_bitmap(bm))) {
 					amiga_icon_superimpose_favicon_internal(gwin->gw->favicon,
 						gwin->dobj);
 					HideWindow(gwin->win);
@@ -5471,7 +5471,8 @@ static void ami_gui_close_tabs(struct gui_window_2 *gwin, bool other_tabs)
 
 		do {
 			ntab=GetSucc(tab);
-			if(ntab == gwin->new_tab_tab) ntab = NULL;
+			if(ntab == gwin->new_tab_tab) ntab = NULL; /* Stop before the new tab tab */
+
 			GetClickTabNodeAttrs(tab,
 								TNA_UserData,&gw,
 								TAG_DONE);
