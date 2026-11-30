@@ -20,6 +20,7 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include <proto/bsdsocket.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
 #include <proto/intuition.h>
@@ -27,6 +28,7 @@
 #ifdef __amigaos4__
 #include <proto/application.h>
 #endif
+#include <bsdsocket/socketbasetags.h>
 #include <libraries/gadtools.h>
 #include <exec/types.h>
 #include <intuition/classusr.h>
@@ -622,6 +624,7 @@ void ami_gui_opts_open(void)
 	ULONG proxytype = 0;
 	BOOL screenmodedisabled = FALSE, screennamedisabled = FALSE;
 	BOOL proxyhostdisabled = TRUE, proxyauthdisabled = TRUE, proxybypassdisabled = FALSE;
+	BOOL dnsmanualipdisabled = TRUE;
 	BOOL disableanims, acceptlangdisabled = FALSE;
 	BOOL scaleselected = nsoption_bool(scale_quality), scaledisabled = FALSE;
 	BOOL ditherdisable = TRUE;
@@ -648,9 +651,22 @@ void ami_gui_opts_open(void)
 	 * TODO: Query bsdsocket for the same tag c-ares uses to fetch the DNS servers
 	 * and prevent switching to the System DNS option if not available.
 	 */
+	if(nsoption_bool(dns_override) == true) dnsoptsselected = 1;
+	 
 	if(cvid->ares != NULL) {
-		dns_disable = FALSE;
 		NSLOG(netsurf, INFO, "libcurl using c-ares (%s)", cvid->ares);
+		
+		ULONG dnsapi = 0;
+		SocketBaseTags(SBTM_GETREF(SBTC_HAVE_DNS_API), (ULONG)&dnsapi, TAG_DONE);
+		NSLOG(netsurf, INFO, "bsdsocket has DNS API: %lu", dnsapi);
+		if(dnsapi) {
+			dns_disable = FALSE;
+		} else {
+			/* No DNS API so force override */
+			dnsoptsselected = 1;
+		}
+		
+		if(dnsoptsselected == 1) dnsmanualipdisabled = FALSE;
 	}
 	
 	const char * const *feat = cvid->feature_names;
@@ -663,8 +679,6 @@ void ami_gui_opts_open(void)
 		}
 		feat++;
 	} while(*feat != NULL);
-	
-	if(nsoption_bool(dns_override) == true) dnsoptsselected = 1;
 
 #ifdef __amigaos4__
 	if(LIB_IS_AT_LEAST((struct Library *)IntuitionBase, 53, 42)) ptr_disable = TRUE;
@@ -1194,7 +1208,7 @@ void ami_gui_opts_open(void)
 										LAYOUT_AddChild, gow->objects[GID_OPTS_DNS_SERVERS] = StringObj,
 											GA_ID, GID_OPTS_DNS_SERVERS,
 											GA_RelVerify, TRUE,
-											GA_Disabled, !nsoption_bool(dns_override),
+											GA_Disabled, dnsmanualipdisabled,
 											STRINGA_TextVal, nsoption_charp(dns_servers),
 											STRINGA_BufferPos, 0,
 										StringEnd,
