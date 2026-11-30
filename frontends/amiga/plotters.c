@@ -1041,7 +1041,7 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 			return NSERROR_OK;
 		}
 		
-		char *bbuf = amiga_bitmap_get_buffer(bitmap);
+		unsigned char *bbuf = amiga_bitmap_get_buffer(bitmap);
 		colour fill = (bbuf[0] << 24) | 
 						(bbuf[3] << 16) |
 						(bbuf[2] << 8) |
