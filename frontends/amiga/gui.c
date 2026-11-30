@@ -330,6 +330,11 @@ struct ami_gui_tb_userdata {
 	int items;
 };
 
+struct ami_gui_redraw_msg {
+	struct Message msg;
+	struct gui_window_2 *gwin;
+};
+
 static struct MinList *window_list = NULL;
 static struct Screen *scrn = NULL;
 static struct MsgPort *sport = NULL;
@@ -337,6 +342,7 @@ static struct gui_window *cur_gw = NULL;
 
 static bool ami_quit = false;
 
+static struct MsgPort *redrawmsgport = NULL;
 static struct MsgPort *schedulermsgport = NULL;
 static struct MsgPort *appport;
 #ifdef __amigaos4__
@@ -902,6 +908,7 @@ static void ami_gui_resources_free(void)
 	FreeSysObject(ASOT_PORT, appport);
 	FreeSysObject(ASOT_PORT, sport);
 	FreeSysObject(ASOT_PORT, schedulermsgport);
+	FreeSysObject(ASOT_PORT, redrawmsgport);
 }
 
 static bool ami_gui_resources_open(void)
@@ -919,6 +926,10 @@ static bool ami_gui_resources_open(void)
 							TAG_DONE))) return false;
 
     if(!(schedulermsgport = AllocSysObjectTags(ASOT_PORT,
+							ASO_NoTrack, FALSE,
+							TAG_DONE))) return false;
+
+    if(!(redrawmsgport = AllocSysObjectTags(ASOT_PORT,
 							ASO_NoTrack, FALSE,
 							TAG_DONE))) return false;
 
@@ -2677,6 +2688,11 @@ static BOOL ami_gui_event(void *w)
 	BOOL win_closed = FALSE;
 
 	while((result = RA_HandleInput(gwin->objects[OID_MAIN], &code)) != WMHI_LASTMSG) {
+		
+		NSLOG(netsurf, INFO, "gui event class 0x%lx code 0x%x",
+      (unsigned long)(result & WMHI_CLASSMASK), code);
+		
+		
         switch(result & WMHI_CLASSMASK) // class
 	   	{
 			case WMHI_MOUSEMOVE:
@@ -3473,6 +3489,21 @@ static void ami_handle_appmsg(void)
 	}
 }
 
+static void ami_handle_redrawmsg(void)
+{
+	struct ami_gui_redraw_msg *redrawmsg;
+	
+	while((redrawmsg = (struct ami_gui_redraw_msg *)GetMsg(redrawmsgport))) {
+		struct gui_window_2 *gwin = redrawmsg->gwin;
+#ifdef __amigaos4__
+		FreeSysObject(ASOT_MESSAGE, redrawmsg);
+#else
+		FreeVec(redrawmsg);
+#endif
+		ami_schedule_redraw(gwin, true);
+	}
+}
+
 static void ami_handle_applib(void)
 {
 #ifdef __amigaos4__
@@ -3566,6 +3597,7 @@ void ami_get_msg(void)
 	ULONG winsignal = 1L << sport->mp_SigBit;
 	ULONG appsig = 1L << appport->mp_SigBit;
 	ULONG schedulesig = 1L << schedulermsgport->mp_SigBit;
+	ULONG redrawsig = 1L << redrawmsgport->mp_SigBit;
 	ULONG ctrlcsig = SIGBREAKF_CTRL_C;
 	uint32 signal = 0;
 	fd_set read_fd_set, write_fd_set, except_fd_set;
@@ -3575,7 +3607,7 @@ void ami_get_msg(void)
 	ULONG helpsignal = ami_help_signal();
 	if(printmsgport) printsig = 1L << printmsgport->mp_SigBit;
 	uint32 signalmask = winsignal | appsig | schedulesig | rxsig |
-				printsig | applibsig | helpsignal;
+				printsig | applibsig | helpsignal | redrawsig;
 
 	if ((fetch_fdset(&read_fd_set, &write_fd_set, &except_fd_set, &max_fd) == NSERROR_OK) &&
 			(max_fd != -1)) {
@@ -3600,6 +3632,9 @@ void ami_get_msg(void)
 		signalmask |= ctrlcsig;
 		signal = Wait(signalmask);
 	}
+
+	if(signal & redrawsig)
+		ami_handle_redrawmsg();
 
 	if(signal & winsignal)
 		while(ami_handle_msg());
@@ -6091,7 +6126,18 @@ HOOKF(uint32, ami_gui_browser_render_hook, APTR, space, struct gpRender *)
 
 	if(msg->gpr_Redraw != GREDRAW_REDRAW) return 0;
 
-	ami_schedule_redraw(gwin, true);
+#ifdef __amigaos4__
+	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocSysObjectTags(ASOT_MESSAGE,
+			ASOMSG_Size, sizeof(struct ami_gui_redraw_msg),
+			TAG_END);
+#else
+	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocVec(sizeof(struct ami_gui_redraw_msg), MEMF_CLEAR);
+#endif
+	rmsg->gwin = gwin;
+
+	Forbid();
+	PutMsg(redrawmsgport, (struct Message *)rmsg);
+	Permit();
 
 	return 0;
 }
@@ -6608,6 +6654,7 @@ int main(int argc, char** argv)
 #ifdef __amigaos4__
 	signal(SIGINT, SIG_IGN);
 #endif
+
 	ret = netsurf_register(&amiga_table);
 	if (ret != NSERROR_OK) {
 		ami_misc_fatal_error("NetSurf operation table failed registration");
