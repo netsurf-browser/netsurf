@@ -175,13 +175,18 @@ void ami_cache_remove_node(struct ami_cache_lst *cache_list, struct ami_cache_no
 {
 #ifdef __amigaos4__
 	lwc_string *lws = node->skip_node.sn_Key;
-	RemoveSkipNode(cache_list->list, lws);
+	if(RemoveSkipNode(cache_list->list, lws)) {
+		lwc_string_unref(lws);
+	} else {
+		NSLOG(netsurf, INFO, "cache node %p with key %p in list %p cannot be removed", node, lws, cache_list);
+	}
 #else
 	lwc_string *lws = node->key;
 	DelObjectNoFree(node->nsobj);
 	ami_memory_itempool_free(pool_cache, node, sizeof(struct ami_cache_node));
 	lwc_string_unref(lws);
 #endif
+
 }
 
 #ifndef __amigaos4__
@@ -241,7 +246,7 @@ struct ami_cache_node *ami_cache_alloc_entry(struct ami_cache_lst *cache_list, c
 	if(nodedata == NULL) {
 		lwc_string_unref(lws);
 		return NULL;
-	}
+	}	
 #else
 	nodedata = ami_memory_itempool_alloc(pool_cache, sizeof(struct ami_cache_node));
 #endif
