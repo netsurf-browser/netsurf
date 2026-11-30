@@ -4632,9 +4632,9 @@ static void ami_refresh_window(struct gui_window_2 *gwin)
 	sx = gwin->gw->scrollx;
 	sy = gwin->gw->scrolly;
 
-	ami_set_pointer(gwin, GUI_POINTER_WAIT, false);
-
 	if(ami_gui_get_space_box((Object *)gwin->objects[GID_BROWSER], &bbox) != NSERROR_OK) {
+		BeginRefresh(gwin->win);
+		EndRefresh(gwin->win, TRUE);
 		amiga_warn_user("NoMemory", "");
 		return;
 	}
@@ -4646,25 +4646,9 @@ static void ami_refresh_window(struct gui_window_2 *gwin)
 	r.y0 = (gwin->win->RPort->Layer->DamageList->bounds.MinY - bbox.Top) + sy - 1;
 	r.y1 = (gwin->win->RPort->Layer->DamageList->bounds.MaxY - bbox.Top) + sy + 2;
 
-	regrect = gwin->win->RPort->Layer->DamageList->RegionRectangle;
-
-	amiga_window_invalidate_area(gwin->gw, &r);
-
-	while(regrect)
-	{
-		r.x0 = (regrect->bounds.MinX - bbox.Left) + sx - 1;
-		r.x1 = (regrect->bounds.MaxX - bbox.Left) + sx + 2;
-		r.y0 = (regrect->bounds.MinY - bbox.Top) + sy - 1;
-		r.y1 = (regrect->bounds.MaxY - bbox.Top) + sy + 2;
-
-		regrect = regrect->Next;
-
-		amiga_window_invalidate_area(gwin->gw, &r);
-	}
-
 	EndRefresh(gwin->win, TRUE);
 
-	ami_reset_pointer(gwin);
+	amiga_window_invalidate_area(gwin->gw, &r);
 }
 
 HOOKF(void, ami_scroller_hook, Object *, object, struct IntuiMessage *)
