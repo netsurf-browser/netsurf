@@ -243,6 +243,12 @@ enum
 	GID_LAST
 };
 
+enum {
+	AMI_REDRAWTYPE_BROWSER,
+	AMI_REDRAWTYPE_FAVICON,
+	AMI_REDRAWTYPE_THROBBER
+};
+
 struct gui_window_2 {
 	struct ami_generic_window w;
 	struct Window *win;
@@ -332,6 +338,7 @@ struct ami_gui_tb_userdata {
 
 struct ami_gui_redraw_msg {
 	struct Message msg;
+	int type;
 	struct gui_window_2 *gwin;
 };
 
@@ -3240,7 +3247,7 @@ static BOOL ami_gui_event(void *w)
 				struct bitmap *bm = NULL;
 				browser_window_history_get_thumbnail(gwin->gw->bw,
 								     &bm);
-				if((gwin->dobj = amiga_icon_from_bitmap(bm))) {
+				if(gwin->dobj = amiga_icon_from_bitmap(bm)) {
 					amiga_icon_superimpose_favicon_internal(gwin->gw->favicon,
 						gwin->dobj);
 					HideWindow(gwin->win);
@@ -3495,12 +3502,24 @@ static void ami_handle_redrawmsg(void)
 	
 	while((redrawmsg = (struct ami_gui_redraw_msg *)GetMsg(redrawmsgport))) {
 		struct gui_window_2 *gwin = redrawmsg->gwin;
+		
 #ifdef __amigaos4__
 		FreeSysObject(ASOT_MESSAGE, redrawmsg);
 #else
 		FreeVec(redrawmsg);
 #endif
-		ami_schedule_redraw(gwin, true);
+		
+		switch(redrawmsg->type) {
+			case AMI_REDRAWTYPE_BROWSER:
+				ami_schedule_redraw(gwin, true);
+			break;
+			case AMI_REDRAWTYPE_FAVICON:
+				ami_schedule(0, ami_gui_refresh_favicon, gwin);
+			break;
+			case AMI_REDRAWTYPE_THROBBER:
+				ami_throbber_redraw_schedule(0, gwin->gw);
+			break;
+		}
 	}
 }
 
@@ -5506,8 +5525,7 @@ static void ami_gui_close_tabs(struct gui_window_2 *gwin, bool other_tabs)
 
 		do {
 			ntab=GetSucc(tab);
-			if(ntab == gwin->new_tab_tab) ntab = NULL; /* Stop before the new tab tab */
-
+			if(ntab == gwin->new_tab_tab) ntab = NULL;
 			GetClickTabNodeAttrs(tab,
 								TNA_UserData,&gw,
 								TAG_DONE);
@@ -6042,9 +6060,32 @@ static nserror gui_window_set_url(struct gui_window *g, nsurl *url)
 	return NSERROR_OK;
 }
 
+static void ami_gui_send_redraw_msg(int type, struct gui_window_2 *gwin)
+{
+#ifdef __amigaos4__
+	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocSysObjectTags(ASOT_MESSAGE,
+			ASOMSG_Size, sizeof(struct ami_gui_redraw_msg),
+			ASO_NoTrack, TRUE,
+			TAG_END);
+#else
+	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocVec(sizeof(struct ami_gui_redraw_msg), MEMF_CLEAR);
+#endif
+
+	if(rmsg == NULL) return 0;
+
+	rmsg->type = type;
+	rmsg->gwin = gwin;
+
+	Forbid();
+	PutMsg(redrawmsgport, (struct Message *)rmsg);
+	Permit();
+}
+
 HOOKF(uint32, ami_set_favicon_render_hook, APTR, space, struct gpRender *)
 {
-	ami_schedule(0, ami_gui_refresh_favicon, hook->h_Data);
+	struct gui_window_2 *gwin = hook->h_Data;
+	ami_gui_send_redraw_msg(AMI_REDRAWTYPE_FAVICON, gwin);
+
 	return 0;
 }
 
@@ -6114,30 +6155,15 @@ static nserror gui_search_web_provider_update(const char *provider_name,
 HOOKF(uint32, ami_set_throbber_render_hook, APTR, space, struct gpRender *)
 {
 	struct gui_window_2 *gwin = hook->h_Data;
-	ami_throbber_redraw_schedule(0, gwin->gw);
+	ami_gui_send_redraw_msg(AMI_REDRAWTYPE_THROBBER, gwin);
+
 	return 0;
 }
 
 HOOKF(uint32, ami_gui_browser_render_hook, APTR, space, struct gpRender *)
 {
 	struct gui_window_2 *gwin = hook->h_Data;
-
-	NSLOG(netsurf, DEBUG, "Render hook called with %ld (REDRAW=1)", msg->gpr_Redraw);
-
-	if(msg->gpr_Redraw != GREDRAW_REDRAW) return 0;
-
-#ifdef __amigaos4__
-	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocSysObjectTags(ASOT_MESSAGE,
-			ASOMSG_Size, sizeof(struct ami_gui_redraw_msg),
-			TAG_END);
-#else
-	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocVec(sizeof(struct ami_gui_redraw_msg), MEMF_CLEAR);
-#endif
-	rmsg->gwin = gwin;
-
-	Forbid();
-	PutMsg(redrawmsgport, (struct Message *)rmsg);
-	Permit();
+	ami_gui_send_redraw_msg(AMI_REDRAWTYPE_BROWSER, gwin);
 
 	return 0;
 }
