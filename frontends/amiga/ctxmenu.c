@@ -502,15 +502,16 @@ static bool ami_ctxmenu_history(int direction, struct gui_window_2 *gwin, const 
 
 	if(ami_gui2_get_ctxmenu_history_tmp(gwin) >= 10) return false;
 
-	int id = AMI_CTX_ID_HISTORY0 + ami_gui2_get_ctxmenu_history_tmp(gwin);
-	if(direction == AMI_CTXMENU_HISTORY_FORWARD) id += 10;
+	int slot = ami_gui2_get_ctxmenu_history_tmp(gwin);
+	if(direction == AMI_CTXMENU_HISTORY_FORWARD) slot += 10;
+	int id = AMI_CTX_ID_HISTORY0 + slot;
 
 	ctxmenu_item_hook[id].h_Entry = (HOOKFUNC)ami_ctxmenu_item_history;
 	ctxmenu_item_hook[id].h_Data = (APTR)entry;
 
 	history_root = (Object *)IDoMethod(ami_gui2_get_ctxmenu_history(gwin, direction), MM_FINDID, 0, AMI_CTX_ID_HISTORY);
 
-	STRPTR title_lc = ami_gui2_get_ctxmenu_history_title(gwin, id, entry);
+	STRPTR title_lc = ami_gui2_get_ctxmenu_history_title(gwin, slot, entry);
 
 	IDoMethod(history_root, OM_ADDMEMBER, MStrip,
 		MA_Type, T_ITEM,
