@@ -198,7 +198,7 @@ static struct bitmap *amiga_dt_picture_cache_convert(struct content *c)
 		bm_buffer = amiga_bitmap_get_buffer(bitmap);
 
 		IDoMethod(dto, PDTM_READPIXELARRAY,
-			bm_buffer, PBPAFMT_RGBA,
+			bm_buffer, PBPAFMT_ARGB,
 			amiga_bitmap_get_rowstride(bitmap),
 			0, 0, c->width, c->height);
 
