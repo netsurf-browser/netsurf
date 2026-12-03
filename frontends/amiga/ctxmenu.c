@@ -568,7 +568,10 @@ struct Menu *ami_ctxmenu_history_create(int direction, struct gui_window_2 *gwin
 		for (int i = 0; i < 20; i++) {
 			obj = (Object *)IDoMethod(ami_gui2_get_ctxmenu_history(gwin, direction),
 					MM_FINDID, 0, AMI_CTX_ID_HISTORY0 + i);
-			if(obj != NULL) IDoMethod(ami_gui2_get_ctxmenu_history(gwin, direction), OM_REMMEMBER, obj);
+			if(obj != NULL) {
+				IDoMethod(ami_gui2_get_ctxmenu_history(gwin, direction), OM_REMMEMBER, obj);
+				DisposeObject(obj);
+			}
 		}
 
 		ami_gui2_set_ctxmenu_history_tmp(gwin, 0);
