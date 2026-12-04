@@ -1,0 +1,71 @@
+<html>
+<head>
+<style>
+body {
+	margin: 1em;
+}
+div.case {
+	border: 1px solid cyan;
+	margin-bottom: 1em;
+}
+div.bar {
+	height: 1em;
+	background: blue;
+}
+div.test {
+	display: flex;
+	background: red;
+}
+div.test p {
+	margin: 0;
+	width: 10em;
+	height: 2em;
+	background: yellow;
+}
+</style>
+</head>
+<body>
+
+<h2>Vertical margins of a flex container</h2>
+
+<p>In every box the yellow item must touch what the text says it touches,
+and the gaps must be white.</p>
+
+<p>Bottom margin: yellow touches the blue bar above it, 2em gap below.</p>
+<div class="case">
+	<div class="bar"></div>
+	<div class="test" style="margin-bottom: 2em;"><p></p></div>
+	<div class="bar"></div>
+</div>
+
+<p>Top and bottom margin: 1em gap above yellow, 2em gap below.</p>
+<div class="case">
+	<div class="bar"></div>
+	<div class="test" style="margin-top: 1em; margin-bottom: 2em;"><p></p></div>
+	<div class="bar"></div>
+</div>
+
+<p>Bottom margin, flex container first: yellow touches the top of the box,
+2em gap below.</p>
+<div class="case">
+	<div class="test" style="margin-bottom: 2em;"><p></p></div>
+	<div class="bar"></div>
+</div>
+
+<p>Top margin on the next block: yellow touches the top of the box,
+2em gap below.</p>
+<div class="case">
+	<div class="test"><p></p></div>
+	<div class="bar" style="margin-top: 2em;"></div>
+</div>
+
+<p>Bottom margin and a negative top margin on the next block: yellow touches
+the blue bar above it, 1em gap below.</p>
+<div class="case">
+	<div class="bar"></div>
+	<div class="test" style="margin-bottom: 2em;"><p></p></div>
+	<div class="bar" style="margin-top: -1em;"></div>
+</div>
+
+</body>
+</html>
