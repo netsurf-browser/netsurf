@@ -625,7 +625,6 @@ void NetworkSettings::proxy_access_changed(int index)
 		m_proxylayout->setRowVisible(m_proxy_noproxy, true);
 		break;
 	case 2: //Manual with basic auth
-	case 3: //Manual with ntlm auth
 		m_proxylayout->setRowVisible(m_hostport, true);
 		m_proxylayout->setRowVisible(m_proxy_auth_user, true);
 		m_proxylayout->setRowVisible(m_proxy_auth_pass, true);
@@ -655,11 +654,6 @@ void NetworkSettings::categoryRealize()
 		case OPTION_HTTP_PROXY_AUTH_BASIC:
 			m_proxy_access->setCurrentIndex(2);
 			proxy_access_changed(2);
-			break;
-
-		case OPTION_HTTP_PROXY_AUTH_NTLM:
-			m_proxy_access->setCurrentIndex(3);
-			proxy_access_changed(3);
 			break;
 		}
 	} else {
@@ -694,13 +688,8 @@ void NetworkSettings::categoryApply()
 			nsoption_set_int(http_proxy_auth,
 					 OPTION_HTTP_PROXY_AUTH_NONE);
 		} else {
-			if (access == 3) {
-				nsoption_set_int(http_proxy_auth,
-						 OPTION_HTTP_PROXY_AUTH_NTLM);
-			} else {
-				nsoption_set_int(http_proxy_auth,
-						 OPTION_HTTP_PROXY_AUTH_BASIC);
-			}
+			nsoption_set_int(http_proxy_auth,
+					 OPTION_HTTP_PROXY_AUTH_BASIC);
 			if (m_proxy_auth_pass->isModified()) {
 				nsoption_set_charp(http_proxy_auth_pass,
 						   strdup(m_proxy_auth_pass->text().toStdString().c_str()));
@@ -738,9 +727,8 @@ NetworkSettings::NetworkSettings(QWidget *parent)
 	m_proxy_access->addItem("Direct Connection");
 	m_proxy_access->addItem("Manual Configuration");
 	m_proxy_access->addItem("Manual Configuration with basic authentication");
-	m_proxy_access->addItem("Manual Configuration with NTLM authentication");
 	m_proxylayout->addRow("Proxy access to internet", m_proxy_access);
-	// Access: direct/system/manual no auth/manual basic auth/manual ntlm auth
+	// Access: direct/system/manual no auth/manual basic auth
 	// Proxy Type:http/http1/https/https2/socks4/socks4a/socks5/socks5h
 	// Host: host:port
 
