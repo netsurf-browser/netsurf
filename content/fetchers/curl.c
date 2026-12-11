@@ -1273,12 +1273,9 @@ static CURLcode fetch_curl_set_options(struct curl_fetch_info *f)
 		SETOPT(CURLOPT_NOPROXY, nsoption_charp(http_proxy_noproxy));
 #endif
 
-		if (nsoption_int(http_proxy_auth) != OPTION_HTTP_PROXY_AUTH_NONE) {
-			SETOPT(CURLOPT_PROXYAUTH,
-			       nsoption_int(http_proxy_auth) ==
-					OPTION_HTTP_PROXY_AUTH_BASIC ?
-					(long) CURLAUTH_BASIC :
-					(long) CURLAUTH_NTLM);
+		if (nsoption_int(http_proxy_auth) ==
+				OPTION_HTTP_PROXY_AUTH_BASIC) {
+			SETOPT(CURLOPT_PROXYAUTH, (long) CURLAUTH_BASIC);
 			snprintf(fetch_proxy_userpwd,
 					sizeof fetch_proxy_userpwd,
 					"%s:%s",

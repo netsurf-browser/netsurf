@@ -213,6 +213,15 @@ static void nsoption_validate(struct nsoption_s *opts, struct nsoption_s *defs)
 	       (opts[NSOPTION_max_retried_fetches].value.u > 1))
 		opts[NSOPTION_max_retried_fetches].value.u--;
 
+	/* NTLM proxy authentication support has been removed. Force
+	 * the setting to unauthenticated (configured credentials will
+	 * not be used). */
+	if (opts[NSOPTION_http_proxy_auth].value.i ==
+			OPTION_HTTP_PROXY_AUTH_NTLM) {
+		opts[NSOPTION_http_proxy_auth].value.i =
+			OPTION_HTTP_PROXY_AUTH_NONE;
+	}
+
 	/* We ignore the result because we can't fail to validate. Yay */
 	(void)nslog_set_filter_by_options();
 }
