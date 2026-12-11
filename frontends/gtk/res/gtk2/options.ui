@@ -175,9 +175,6 @@
         <col id="0" translatable="yes">preferencesProxyTypeBasic</col>
       </row>
       <row>
-        <col id="0" translatable="yes">preferencesProxyTypeNLTM</col>
-      </row>
-      <row>
         <col id="0" translatable="yes">preferencesProxyTypeSystem</col>
       </row>
     </data>

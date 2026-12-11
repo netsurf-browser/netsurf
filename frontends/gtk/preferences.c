@@ -250,15 +250,7 @@ static void set_proxy_widgets_sensitivity(int proxyval, struct ppref *priv)
 		noproxy = TRUE;
 		break;
 
-	case 3: /* proxy with ntlm auth */
-		host = TRUE;
-		port = TRUE;
-		user = TRUE;
-		pass = TRUE;
-		noproxy = TRUE;
-		break;
-
-	case 4: /* system proxy */
+	case 3: /* system proxy */
 		host = FALSE;
 		port = FALSE;
 		user = FALSE;
@@ -299,12 +291,7 @@ nsgtk_preferences_comboProxyType_changed(GtkComboBox *combo, struct ppref *priv)
 		nsoption_set_int(http_proxy_auth, OPTION_HTTP_PROXY_AUTH_BASIC);
 		break;
 
-	case 3: /* proxy with ntlm auth */
-		nsoption_set_bool(http_proxy, true);
-		nsoption_set_int(http_proxy_auth, OPTION_HTTP_PROXY_AUTH_NTLM);
-		break;
-
-	case 4: /* system proxy */
+	case 3: /* system proxy */
 		nsoption_set_bool(http_proxy, true);
 		nsoption_set_int(http_proxy_auth, OPTION_HTTP_PROXY_AUTH_NONE);
 		break;
@@ -327,8 +314,7 @@ nsgtk_preferences_comboProxyType_realize(GtkWidget *widget, struct ppref *priv)
 		if (nsoption_charp(http_proxy_host) == NULL) {
 			/* set to use a proxy without a host, turn proxy off */
 			proxytype = 0;
-		} else if (((proxytype == 2) ||
-			    (proxytype == 3)) &&
+		} else if (proxytype == 2 &&
 			   ((nsoption_charp(http_proxy_auth_user) == NULL) ||
 			    (nsoption_charp(http_proxy_auth_pass) == NULL))) {
 			/* authentication selected with empty credentials, turn proxy off */
