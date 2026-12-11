@@ -3273,13 +3273,6 @@ it.all.ProxyBasic:Autentificazione base
 nl.all.ProxyBasic:Basisauthenticatie
 zh_CN.all.ProxyBasic:基本认证
 
-en.all.ProxyNTLM:NTLM authentication
-de.all.ProxyNTLM:NTLM Authentifizierung
-fr.all.ProxyNTLM:Authentification NTLM
-it.all.ProxyNTLM:Autentificazione NTLM
-nl.all.ProxyNTLM:NTLM-authenticatie
-zh_CN.all.ProxyNTLM:NTLM 认证
-
 #
 # Fonts pane
 en.all.Fonts:Fonts
@@ -5492,13 +5485,6 @@ fr.gtk.preferencesProxyTypeBasic:Manuel avec authentification basique
 it.gtk.preferencesProxyTypeBasic:Manuale con autentificazione base
 nl.gtk.preferencesProxyTypeBasic:Handmatig met basisauthenticatie
 zh_CN.gtk.preferencesProxyTypeBasic:使用基本身份验证的手动操作
-
-en.gtk.preferencesProxyTypeNLTM:Manual with - authentication
-de.gtk.preferencesProxyTypeNLTM:Manuell mit - Authentifizierung
-fr.gtk.preferencesProxyTypeNLTM:Manuel avec authentification NTLM
-it.gtk.preferencesProxyTypeNLTM:Manuale con autentificazione NTLM
-nl.gtk.preferencesProxyTypeNLTM:Handmatig via NTLM-authenticatie
-zh_CN.gtk.preferencesProxyTypeNLTM:使用身份验证的手动操作
 
 en.gtk.preferencesProxyTypeSystem:System settings
 de.gtk.preferencesProxyTypeSystem:System
