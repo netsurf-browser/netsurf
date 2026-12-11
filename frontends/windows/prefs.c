@@ -445,7 +445,6 @@ static BOOL CALLBACK options_connections_dialog_handler(HWND hwnd,
 		SendMessage(sub, CB_ADDSTRING, 0, (LPARAM)"None");
 		SendMessage(sub, CB_ADDSTRING, 0, (LPARAM)"Simple");
 		SendMessage(sub, CB_ADDSTRING, 0, (LPARAM)"Basic Auth");
-		SendMessage(sub, CB_ADDSTRING, 0, (LPARAM)"NTLM Auth");
 		if (nsoption_bool(http_proxy)) {
 			SendMessage(sub, CB_SETCURSEL, (WPARAM)
 				    (nsoption_int(http_proxy_auth) + 1), 0);
