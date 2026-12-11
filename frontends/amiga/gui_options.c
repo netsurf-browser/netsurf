@@ -226,7 +226,7 @@ enum
 #define OPTS_MAX_TABS 10
 #define OPTS_MAX_SCREEN 4
 #define OPTS_MAX_THEMEPAGE 3
-#define OPTS_MAX_PROXY 5
+#define OPTS_MAX_PROXY 4
 #define OPTS_MAX_DNS 3
 #define OPTS_MAX_NATIVEBM 4
 #define OPTS_MAX_DITHER 4
@@ -388,7 +388,7 @@ static void ami_gui_opts_set_default_fonts(struct ami_gui_opts_window *gow, BOOL
 	}
 }
 
-static void ami_gui_opts_setup(struct ami_gui_opts_window *gow, BOOL ntlm_disable)
+static void ami_gui_opts_setup(struct ami_gui_opts_window *gow)
 {
 	tabs[0] = (char *)ami_utf8_easy((char *)messages_get("con_general"));
 	tabs[1] = (char *)ami_utf8_easy((char *)messages_get("Display"));
@@ -417,12 +417,7 @@ static void ami_gui_opts_setup(struct ami_gui_opts_window *gow, BOOL ntlm_disabl
 	proxyopts[0] = (char *)ami_utf8_easy((char *)messages_get("ProxyNone"));
 	proxyopts[1] = (char *)ami_utf8_easy((char *)messages_get("ProxyNoAuth"));
 	proxyopts[2] = (char *)ami_utf8_easy((char *)messages_get("ProxyBasic"));
-	if(ntlm_disable) {
-		proxyopts[3] = NULL;
-	} else {
-		proxyopts[3] = (char *)ami_utf8_easy((char *)messages_get("ProxyNTLM"));
-	}
-	proxyopts[4] = NULL;
+	proxyopts[3] = NULL;
 
 	dnsopts[0] = (char *)ami_utf8_easy((char *)messages_get("DNSSystem"));
 	dnsopts[1] = (char *)ami_utf8_easy((char *)messages_get("DNSManual"));
@@ -631,7 +626,6 @@ void ami_gui_opts_open(void)
 	BOOL download_notify_disabled = FALSE, tab_always_show_disabled = FALSE;
 	BOOL ptr_disable = FALSE;
 	BOOL dns_disable = TRUE;
-	BOOL ntlm_disable = TRUE;
 	uint16 dnsoptsselected = 0;
 	curl_version_info_data *cvid = curl_version_info(CURLVERSION_NOW);
 	char *homepage_url_lc = NULL;
@@ -672,11 +666,6 @@ void ami_gui_opts_open(void)
 	const char * const *feat = cvid->feature_names;
 	do {
 		NSLOG(netsurf, INFO, "libcurl feature: %s", *feat);
-		if(strcmp(*feat, "NTLM") == 0) {
-			/* Enable NTLM auth */
-			NSLOG(netsurf, INFO, "Enabling NTLM proxy authentication");
-			ntlm_disable = FALSE;
-		}
 		feat++;
 	} while(*feat != NULL);
 
@@ -722,11 +711,6 @@ void ami_gui_opts_open(void)
 		switch(nsoption_int(http_proxy_auth))
 		{
 			case OPTION_HTTP_PROXY_AUTH_BASIC:
-			case OPTION_HTTP_PROXY_AUTH_NTLM:
-				if(ntlm_disable) {
-					/* If no NTLM force basic auth */
-					proxytype = OPTION_HTTP_PROXY_AUTH_BASIC + 1;
-				}
 				proxyauthdisabled = FALSE;
 			case OPTION_HTTP_PROXY_AUTH_NONE:
 				proxyhostdisabled = FALSE;
@@ -798,7 +782,7 @@ void ami_gui_opts_open(void)
 		gow = calloc(1, sizeof(struct ami_gui_opts_window));
 		if(gow == NULL) return;
 
-		ami_gui_opts_setup(gow, ntlm_disable);
+		ami_gui_opts_setup(gow);
 
 		gow->objects[OID_MAIN] = WindowObj,
 			WA_ScreenTitle, ami_gui_get_screen_title(),
