@@ -154,7 +154,7 @@ int ro_gui_options_connection_proxy_type(wimp_w w)
 	int i;
 
 	text = ro_gui_get_icon_string(w, CONNECTION_PROXY_FIELD);
-	for (i = 0; (i < 4); i++)
+	for (i = 0; (i < 3); i++)
 		if (!strcmp(text, proxy_type_menu->entries[i].
 				data.indirected_text.text))
 			return i;

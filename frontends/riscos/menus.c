@@ -202,7 +202,6 @@ void ro_gui_menu_init(void)
 			{ "ProxyNone", NO_ACTION, 0 },
 			{ "ProxyNoAuth", NO_ACTION, 0 },
 			{ "ProxyBasic", NO_ACTION, 0 },
-			{ "ProxyNTLM", NO_ACTION, 0 },
 			{NULL, 0, 0}
 		}
 	};
