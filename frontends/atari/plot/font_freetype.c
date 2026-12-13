@@ -47,55 +47,22 @@ Truetype fonts are loaded in the following priority order:
 2. default resouce names (8.3 compatible).
 3. default font package installation path.
 
-
-Resource font names & their meanings:
---------------------------------------------
-s.ttf		=> Serif
-sb.ttf		=> Serif Bold
-ss.ttf 		=> Sans Serif					*Default Font
-ssb.ttf 	=> Sans Serif Bold
-ssi.ttf 	=> Sans Serif Italic
-ssib.ttf 	=> Sans Serif Italic Bold
-mono.ttf	=> Monospaced
-monob.ttf 	=> Monospaced Bold
-cursive.ttf	=> Cursive
-fantasy.ttf => Fantasy
 */
 
 #define FONT_RESOURCE_PATH "fonts/"
-#define DEJAVU_PATH 	"/usr/share/fonts/truetype/ttf-dejavu/"
 #define BITSTREAM_PATH 	"/usr/share/fonts/truetype/ttf-bitstream-vera/"
 
-#if !defined(USE_BITSTREAM_FONT_PACKAGE) && !defined(USE_DEJAVU_FONT_PACKAGE)
-# define USE_BITSTREAM_FONT_PACKAGE
-#endif
-
-#if defined(USE_DEJAVU_FONT_PACKAGE)
-# define FONT_PKG_PATH					DEJAVU_PATH
-# define FONT_FILE_SANS					"DejaVuSans.ttf"
-# define FONT_FILE_SANS_BOLD			"DejaVuSans-Bold.ttf"
-# define FONT_FILE_SANS_OBLIQUE			"DejaVuSans-Oblique.ttf"
-# define FONT_FILE_SANS_BOLD_OBLIQUE	"DejaVuSans-BoldOblique.ttf"
-# define FONT_FILE_SERIF				"DejaVuSerif.ttf"
-# define FONT_FILE_SERIF_BOLD			"DejaVuSerif-Bold.ttf"
-# define FONT_FILE_MONO					"DejaVuSansMono.ttf"
-# define FONT_FILE_MONO_BOLD			"DejaVuSerif-Bold.ttf"
-# define FONT_FILE_OBLIQUE				"DejaVuSansMono-Oblique.ttf"
-# define FONT_FILE_FANTASY				"DejaVuSerifCondensed-Bold.ttf"
-#elif  defined(USE_BITSTREAM_FONT_PACKAGE)
-# define FONT_PKG_PATH					BITSTREAM_PATH
-# define FONT_FILE_SANS					"Vera.ttf"
-# define FONT_FILE_SANS_BOLD			"VeraBd.ttf"
-# define FONT_FILE_SANS_OBLIQUE			"VeraIt.ttf"
-# define FONT_FILE_SANS_BOLD_OBLIQUE	"VeraBI.ttf"
-# define FONT_FILE_SERIF				"VeraSe.ttf"
-# define FONT_FILE_SERIF_BOLD			"VeraSeBd.ttf"
-# define FONT_FILE_MONO					"VeraMono.ttf"
-# define FONT_FILE_MONO_BOLD			"VeraMoBd.ttf"
-# define FONT_FILE_OBLIQUE				"VeraMoIt.ttf"
-# define FONT_FILE_FANTASY				"VeraMoBI.ttf"
-
-#endif
+#define FONT_PKG_PATH			BITSTREAM_PATH
+#define FONT_FILE_SANS			"Vera.ttf"
+#define FONT_FILE_SANS_BOLD		"VeraBd.ttf"
+#define FONT_FILE_SANS_OBLIQUE		"VeraIt.ttf"
+#define FONT_FILE_SANS_BOLD_OBLIQUE	"VeraBI.ttf"
+#define FONT_FILE_SERIF			"VeraSe.ttf"
+#define FONT_FILE_SERIF_BOLD		"VeraSeBd.ttf"
+#define FONT_FILE_MONO			"VeraMono.ttf"
+#define FONT_FILE_MONO_BOLD		"VeraMoBd.ttf"
+#define FONT_FILE_OBLIQUE		"VeraMoIt.ttf"
+#define FONT_FILE_FANTASY		"VeraMoBI.ttf"
 
 #define CACHE_SIZE 2048
 #define CACHE_MIN_SIZE (100 * 1024)
@@ -332,10 +299,10 @@ static bool ft_font_init(void)
 	/* Default font, Sans Serif */
 	font_faces[FONT_FACE_SANS_SERIF] = NULL;
 	font_faces[FONT_FACE_SANS_SERIF] = ft_new_face(
-											nsoption_charp(font_face_sans_serif),
-							FONT_RESOURCE_PATH "ss.ttf",
-							FONT_PKG_PATH FONT_FILE_SANS
-										);
+			nsoption_charp(font_face_sans_serif),
+			FONT_RESOURCE_PATH FONT_FILE_SANS,
+			FONT_PKG_PATH FONT_FILE_SANS);
+
 	if (font_faces[FONT_FACE_SANS_SERIF] == NULL) {
 		NSLOG(netsurf, INFO,
 		      "Could not find default font (code %d)\n", error);
@@ -347,55 +314,55 @@ static bool ft_font_init(void)
 	/* Sans Serif Bold*/
 	font_faces[FONT_FACE_SANS_SERIF_BOLD] =
 			ft_new_face(nsoption_charp(font_face_sans_serif_bold),
-			    FONT_RESOURCE_PATH "ssb.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_SANS_BOLD,
 			    FONT_PKG_PATH FONT_FILE_SANS_BOLD);
 
 	/* Sans Serif Italic */
 	font_faces[FONT_FACE_SANS_SERIF_ITALIC] =
 			ft_new_face(nsoption_charp(font_face_sans_serif_italic),
-			    FONT_RESOURCE_PATH "ssi.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_SANS_OBLIQUE,
 			    FONT_PKG_PATH FONT_FILE_SANS_OBLIQUE);
 
 	/* Sans Serif Italic Bold */
 	font_faces[FONT_FACE_SANS_SERIF_ITALIC_BOLD] =
 			ft_new_face(nsoption_charp(font_face_sans_serif_italic_bold),
-			    FONT_RESOURCE_PATH "ssib.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_SANS_BOLD_OBLIQUE,
 			    FONT_PKG_PATH FONT_FILE_SANS_BOLD_OBLIQUE);
 
 	/* Monospaced */
 	font_faces[FONT_FACE_MONOSPACE] =
 			ft_new_face(nsoption_charp(font_face_monospace),
-			    FONT_RESOURCE_PATH "mono.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_MONO,
 			    FONT_PKG_PATH FONT_FILE_MONO);
 
 	/* Mospaced Bold */
 	font_faces[FONT_FACE_MONOSPACE_BOLD] =
 			ft_new_face(nsoption_charp(font_face_monospace_bold),
-			    FONT_RESOURCE_PATH "monob.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_MONO_BOLD,
 			    FONT_PKG_PATH FONT_FILE_MONO_BOLD);
 
 	/* Serif */
 	font_faces[FONT_FACE_SERIF] =
 			ft_new_face(nsoption_charp(font_face_serif),
-			    FONT_RESOURCE_PATH "s.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_SERIF,
 			    FONT_PKG_PATH FONT_FILE_SERIF);
 
 	/* Serif Bold */
 	font_faces[FONT_FACE_SERIF_BOLD] =
 			ft_new_face(nsoption_charp(font_face_serif_bold),
-			    FONT_RESOURCE_PATH "sb.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_SERIF_BOLD,
 			    FONT_PKG_PATH FONT_FILE_SERIF_BOLD);
 
 	/* Cursive */
 	font_faces[FONT_FACE_CURSIVE] =
 			ft_new_face(nsoption_charp(font_face_cursive),
-			    FONT_RESOURCE_PATH "cursive.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_OBLIQUE,
 			    FONT_PKG_PATH FONT_FILE_OBLIQUE);
 
 	/* Fantasy */
 	font_faces[FONT_FACE_FANTASY] =
 			ft_new_face(nsoption_charp(font_face_fantasy),
-			    FONT_RESOURCE_PATH "fantasy.ttf",
+			    FONT_RESOURCE_PATH FONT_FILE_FANTASY,
 			    FONT_PKG_PATH FONT_FILE_FANTASY);
 
 	for (i=1; i<FONT_FACE_COUNT; i++) {
