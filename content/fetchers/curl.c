@@ -1847,7 +1847,7 @@ fetch_curl_debug(CURL *handle,
 	case CURLINFO_TEXT:
 	case CURLINFO_HEADER_OUT:
 	case CURLINFO_HEADER_IN:
-		NSLOG(fetch, DEBUG, "%s%.*s", s_infotype[type], (int)size - 1, data);
+		NSLOG(fetch, VERBOSE, "%s%.*s", s_infotype[type], (int)size - 1, data);
 		break;
 
 	default:
