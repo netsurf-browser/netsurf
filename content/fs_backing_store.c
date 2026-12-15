@@ -56,7 +56,7 @@
 #include "content/backing_store.h"
 
 /** Backing store file format version */
-#define CONTROL_VERSION 202
+#define CONTROL_VERSION 203
 
 /**
  * Number of milliseconds after a update before control data
@@ -647,16 +647,19 @@ static nserror store_evict(struct store_state *state)
  *
  * To serialise a single store entry for now we write out a 32bit int
  * which is the length of the url, then that many bytes of the url.
- * Then we write out the full store entry struct as-is, which includes
- * a useless nsurl pointer.
+ * Then we write out the size of the entry struct followed by the
+ * full store entry struct as-is, which includes a useless nsurl pointer.
  */
 static nserror
 write_entry(struct store_entry *ent, int fd)
 {
 	uint32_t len = strlen(nsurl_access(ent->url));
+	uint32_t entlen = sizeof(*ent);
 	if (write(fd, &len, sizeof(len)) != sizeof(len))
 		return NSERROR_SAVE_FAILED;
 	if (write(fd, nsurl_access(ent->url), len) != (ssize_t)len)
+		return NSERROR_SAVE_FAILED;
+	if (write(fd, &entlen, sizeof(entlen)) != sizeof(entlen))
 		return NSERROR_SAVE_FAILED;
 	if (write(fd, ent, sizeof(*ent)) != sizeof(*ent))
 		return NSERROR_SAVE_FAILED;
@@ -1145,7 +1148,7 @@ read_entries(struct store_state *state)
 
 	fd = open(fname, O_RDWR);
 	if (fd != -1) {
-		uint32_t urllen;
+		uint32_t urllen, entlen;
 		while (read(fd, &urllen, sizeof(urllen)) == sizeof(urllen)) {
 			url = calloc(1, urllen+1);
 			if (url == NULL) {
@@ -1167,6 +1170,18 @@ read_entries(struct store_state *state)
 				return ret;
 			}
 			free(url);
+			if (read(fd, &entlen, sizeof(entlen)) != sizeof(entlen)) {
+				nsurl_unref(nsurl);
+				close(fd);
+				free(fname);
+				return NSERROR_INIT_FAILED;
+			}
+			if (entlen != sizeof(*ent)) {
+				nsurl_unref(nsurl);
+				close(fd);
+				free(fname);
+				return NSERROR_INIT_FAILED;
+			}
 			/* We have to be careful here about nsurl refs */
 			ent = hashmap_insert(state->entries, nsurl);
 			if (ent == NULL) {
@@ -1406,6 +1421,36 @@ control_error: /* problem with the control file */
 }
 
 
+/**
+ * Reset the store
+ *
+ * @param newstate The store state to reset
+ * @return NSERROR_OK on success or error code on failure.
+ */
+static nserror
+reset_store(struct store_state *newstate)
+{
+	nserror ret;
+
+	ret = netsurf_recursive_rm(newstate->path);
+	if (ret != NSERROR_OK && ret != NSERROR_NOT_FOUND) {
+		NSLOG(netsurf, WARNING, "Error `%s` while removing `%s`",
+		      messages_get_errorcode(ret), newstate->path);
+		NSLOG(netsurf, WARNING, "Unable to clean up partial cache state.");
+		NSLOG(netsurf, WARNING, "Funky behaviour may ensue.");
+	} else {
+		NSLOG(netsurf, INFO, "Successfully removed old cache from `%s`",
+		      newstate->path);
+	}
+	ret = write_control(newstate);
+	if (ret == NSERROR_OK) {
+		unlink_entries(newstate);
+		write_cache_tag(newstate);
+	}
+
+	return ret;
+}
+
 
 
 /* Functions exported in the backing store table */
@@ -1455,22 +1500,8 @@ initialise(const struct llcache_store_parameters *parameters)
 		} else {
 			NSLOG(netsurf, ERROR, "read control failed %s",
 			      messages_get_errorcode(ret));
-			ret = netsurf_recursive_rm(newstate->path);
-			if (ret != NSERROR_OK) {
-				NSLOG(netsurf, WARNING, "Error `%s` while removing `%s`",
-				      messages_get_errorcode(ret), newstate->path);
-				NSLOG(netsurf, WARNING, "Unable to clean up partial cache state.");
-				NSLOG(netsurf, WARNING, "Funky behaviour may ensue.");
-			} else {
-				NSLOG(netsurf, INFO, "Successfully removed old cache from `%s`",
-				      newstate->path);
-			}
 		}
-		ret = write_control(newstate);
-		if (ret == NSERROR_OK) {
-			unlink_entries(newstate);
-			write_cache_tag(newstate);
-		}
+		ret = reset_store(newstate);
 	}
 	if (ret != NSERROR_OK) {
 		/* that went well obviously */
@@ -1481,6 +1512,14 @@ initialise(const struct llcache_store_parameters *parameters)
 
 	/* read filesystem entries */
 	ret = read_entries(newstate);
+	if (ret != NSERROR_OK) {
+		NSLOG(netsurf, ERROR, "read entries failed %s",
+		      messages_get_errorcode(ret));
+		ret = reset_store(newstate);
+		if (ret == NSERROR_OK) {
+			ret = read_entries(newstate);
+		}
+	}
 	if (ret != NSERROR_OK) {
 		/* that went well obviously */
 		free(newstate->path);
