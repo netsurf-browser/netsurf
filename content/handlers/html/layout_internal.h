@@ -71,6 +71,10 @@ bool layout_flex(
 typedef uint8_t (*css_len_func)(
 		const css_computed_style *style,
 		css_fixed *length, css_unit *unit);
+typedef uint8_t (*css_border_width_px_func)(
+		const css_computed_style *style,
+		const css_unit_ctx *unit_ctx,
+		int *px_out);
 typedef uint8_t (*css_border_style_func)(
 		const css_computed_style *style);
 typedef uint8_t (*css_border_color_func)(
@@ -83,8 +87,8 @@ extern const css_len_func margin_funcs[4];
 /** Array of per-side access functions for computed style paddings. */
 extern const css_len_func padding_funcs[4];
 
-/** Array of per-side access functions for computed style border_widths. */
-extern const css_len_func border_width_funcs[4];
+/** Array of per-side access functions for border widths in device pixels. */
+extern const css_border_width_px_func border_width_px_funcs[4];
 
 /** Array of per-side access functions for computed style border styles. */
 extern const css_border_style_func border_style_funcs[4];
@@ -148,14 +152,6 @@ static inline bool lh__box_is_replace(const struct box *b)
 {
 	return b->gadget ||
 	       lh__box_is_object(b);
-}
-
-/** Layout helper: Check for CSS border on given side. */
-static inline bool lh__have_border(
-		enum box_side side,
-		const css_computed_style *style)
-{
-	return border_style_funcs[side](style) != CSS_BORDER_STYLE_NONE;
 }
 
 static inline bool lh__box_is_absolute(const struct box *b)
@@ -343,13 +339,10 @@ static inline void calculate_mbp_width(
 
 	/* border */
 	if (border) {
-		if (lh__have_border(side, style)) {
-			border_width_funcs[side](style, &value, &unit);
+		int width = 0;
 
-			*fixed += FIXTOINT(css_unit_len2device_px(
-					style, unit_len_ctx,
-					value, unit));
-		}
+		border_width_px_funcs[side](style, unit_len_ctx, &width);
+		*fixed += width;
 	}
 
 	/* padding */
@@ -683,26 +676,15 @@ static inline void layout_find_dimensions(
 
 		/* Table cell borders are populated in table.c */
 		if (border && box->type != BOX_TABLE_CELL) {
-			enum css_border_style_e bstyle = CSS_BORDER_STYLE_NONE;
 			css_color color = 0;
-			css_fixed value = 0;
-			css_unit unit = CSS_UNIT_PX;
+			int width = 0;
 
-			border_width_funcs[i](style, &value, &unit);
-			bstyle = border_style_funcs[i](style);
+			border_width_px_funcs[i](style, unit_len_ctx, &width);
 			border_color_funcs[i](style, &color);
 
-			border[i].style = bstyle;
+			border[i].style = border_style_funcs[i](style);
 			border[i].c = color;
-
-			if (bstyle == CSS_BORDER_STYLE_HIDDEN ||
-					bstyle == CSS_BORDER_STYLE_NONE)
-				/* spec unclear: following Mozilla */
-				border[i].width = 0;
-			else
-				border[i].width = FIXTOINT(css_unit_len2device_px(
-						style, unit_len_ctx,
-						value, unit));
+			border[i].width = width;
 
 			/* Special case for border-collapse: make all borders
 			 * on table/table-row-group/table-row zero width. */
