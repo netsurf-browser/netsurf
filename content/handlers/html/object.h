@@ -28,6 +28,8 @@ struct html_content;
 struct browser_window;
 struct box;
 struct nsurl;
+struct hlcache_handle;
+struct css_unit_ctx;
 
 /**
  * Start a fetch for an object required by a page.
@@ -82,5 +84,33 @@ nserror html_object_open_objects(struct html_content *html, struct browser_windo
  * \return NSERROR_OK on success else appropriate error code.
  */
 nserror html_object_abort_objects(struct html_content *html);
+
+/**
+ * Get the natural width of an object in device pixels.
+ *
+ * An image's natural size is in CSS pixels, so it is scaled to the
+ * device's resolution.  Other content types, such as HTML in an
+ * object, are laid out in device pixels and are returned unchanged.
+ *
+ * \param unit_len_ctx  Length conversion context.
+ * \param object        The object to get the width of.
+ * \return the object's natural width in device pixels.
+ */
+int html_object_width(const struct css_unit_ctx *unit_len_ctx,
+		struct hlcache_handle *object);
+
+/**
+ * Get the natural height of an object in device pixels.
+ *
+ * An image's natural size is in CSS pixels, so it is scaled to the
+ * device's resolution.  Other content types, such as HTML in an
+ * object, are laid out in device pixels and are returned unchanged.
+ *
+ * \param unit_len_ctx  Length conversion context.
+ * \param object        The object to get the height of.
+ * \return the object's natural height in device pixels.
+ */
+int html_object_height(const struct css_unit_ctx *unit_len_ctx,
+		struct hlcache_handle *object);
 
 #endif

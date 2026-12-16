@@ -255,13 +255,42 @@ html_object_callback(hlcache_handle *object,
 						box->padding[RIGHT];
 				int height = box->padding[TOP] + box->height +
 						box->padding[BOTTOM];
+				int css_w, css_h;
 				int t, h, l, w;
 
 				/* Need to know background-position */
 				css_computed_background_position(box->style,
 						&hpos, &hunit, &vpos, &vunit);
 
-				w = content_get_width(box->background);
+				/* Get dimensions in CSS pixels. */
+				css_w = content_get_width(box->background);
+				css_h = content_get_height(box->background);
+
+				/* Get dimensions in device pixels. */
+				w = html_object_width(&c->unit_len_ctx,
+						box->background);
+				h = html_object_height(&c->unit_len_ctx,
+						box->background);
+
+				/* Scale redraw area from CSS to device pixels,
+				 * rounding start down and the end up. */
+				if (css_w != 0 && css_w != w) {
+					int x0 = data.redraw.x * w / css_w;
+					int x1 = ((data.redraw.x +
+							data.redraw.width) *
+							w + css_w - 1) / css_w;
+					data.redraw.x = x0;
+					data.redraw.width = x1 - x0;
+				}
+				if (css_h != 0 && css_h != h) {
+					int y0 = data.redraw.y * h / css_h;
+					int y1 = ((data.redraw.y +
+							data.redraw.height) *
+							h + css_h - 1) / css_h;
+					data.redraw.y = y0;
+					data.redraw.height = y1 - y0;
+				}
+
 				if (hunit == CSS_UNIT_PCT) {
 					l = (width - w) * hpos / INTTOFIX(100);
 				} else {
@@ -271,7 +300,6 @@ html_object_callback(hlcache_handle *object,
 							hpos, hunit));
 				}
 
-				h = content_get_height(box->background);
 				if (vunit == CSS_UNIT_PCT) {
 					t = (height - h) * vpos / INTTOFIX(100);
 				} else {
@@ -768,4 +796,42 @@ html_fetch_object(html_content *c,
 	}
 
 	return true;
+}
+
+
+/**
+ * Convert an object's natural dimension to device pixels.
+ *
+ * \param unit_len_ctx  Length conversion context.
+ * \param object        The object the dimension is from.
+ * \param size          The natural dimension.
+ * \return the dimension in device pixels.
+ */
+static int html_object__size_to_device_px(
+		const css_unit_ctx *unit_len_ctx,
+		struct hlcache_handle *object,
+		int size)
+{
+	if (content_get_type(object) != CONTENT_IMAGE) {
+		return size;
+	}
+
+	return FIXTOINT(FROUND(css_unit_len2device_px(NULL, unit_len_ctx,
+			INTTOFIX(size), CSS_UNIT_PX)));
+}
+
+/* exported interface documented in html/object.h */
+int html_object_width(const css_unit_ctx *unit_len_ctx,
+		struct hlcache_handle *object)
+{
+	return html_object__size_to_device_px(unit_len_ctx, object,
+			content_get_width(object));
+}
+
+/* exported interface documented in html/object.h */
+int html_object_height(const css_unit_ctx *unit_len_ctx,
+		struct hlcache_handle *object)
+{
+	return html_object__size_to_device_px(unit_len_ctx, object,
+			content_get_height(object));
 }
