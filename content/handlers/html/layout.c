@@ -86,12 +86,12 @@ const css_len_func padding_funcs[4] = {
 	[LEFT]   = css_computed_padding_left,
 };
 
-/** Array of per-side access functions for computed style border_widths. */
-const css_len_func border_width_funcs[4] = {
-	[TOP]    = css_computed_border_top_width,
-	[RIGHT]  = css_computed_border_right_width,
-	[BOTTOM] = css_computed_border_bottom_width,
-	[LEFT]   = css_computed_border_left_width,
+/** Array of per-side access functions for border widths in device pixels. */
+const css_border_width_px_func border_width_px_funcs[4] = {
+	[TOP]    = css_computed_border_top_width_px,
+	[RIGHT]  = css_computed_border_right_width_px,
+	[BOTTOM] = css_computed_border_bottom_width_px,
+	[LEFT]   = css_computed_border_left_width_px,
 };
 
 /** Array of per-side access functions for computed style border styles. */
