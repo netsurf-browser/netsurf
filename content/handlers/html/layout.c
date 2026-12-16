@@ -68,6 +68,7 @@
 #include "html/form_internal.h"
 #include "html/layout.h"
 #include "html/layout_internal.h"
+#include "html/object.h"
 #include "html/table.h"
 
 /** Array of per-side access functions for computed style margins. */
@@ -120,6 +121,7 @@ static void layout_minmax_block(
  * Compute the size of replaced boxes with auto dimensions, according to
  * content.
  *
+ * \param  unit_len_ctx  Length conversion context
  * \param  box     Box with object
  * \param  width   Width value in px or AUTO.  If AUTO, updated to value in px.
  * \param  height  Height value in px or AUTO. If AUTO, updated to value in px.
@@ -132,6 +134,7 @@ static void layout_minmax_block(
  */
 static void
 layout_get_object_dimensions(
+		const css_unit_ctx *unit_len_ctx,
 		struct box *box,
 		int *width, int *height,
 		int min_width, int max_width,
@@ -144,8 +147,10 @@ layout_get_object_dimensions(
 		/* No given dimensions */
 
 		bool scaled = false;
-		int intrinsic_width = content_get_width(box->object);
-		int intrinsic_height = content_get_height(box->object);
+		int intrinsic_width = html_object_width(unit_len_ctx,
+				box->object);
+		int intrinsic_height = html_object_height(unit_len_ctx,
+				box->object);
 
 		/* use intrinsic dimensions */
 		*width = intrinsic_width;
@@ -187,8 +192,10 @@ layout_get_object_dimensions(
 	} else if (*width == AUTO) {
 		/* Have given height; width is calculated from the given height
 		 * and ratio of intrinsic dimensions */
-		int intrinsic_width = content_get_width(box->object);
-		int intrinsic_height = content_get_height(box->object);
+		int intrinsic_width = html_object_width(unit_len_ctx,
+				box->object);
+		int intrinsic_height = html_object_height(unit_len_ctx,
+				box->object);
 
 		if (intrinsic_height != 0)
 			*width = (*height * intrinsic_width) /
@@ -204,8 +211,10 @@ layout_get_object_dimensions(
 	} else if (*height == AUTO) {
 		/* Have given width; height is calculated from the given width
 		 * and ratio of intrinsic dimensions */
-		int intrinsic_width = content_get_width(box->object);
-		int intrinsic_height = content_get_height(box->object);
+		int intrinsic_width = html_object_width(unit_len_ctx,
+				box->object);
+		int intrinsic_height = html_object_height(unit_len_ctx,
+				box->object);
 
 		if (min_width >  0 && min_width > *width)
 			*width = min_width;
@@ -704,7 +713,8 @@ layout_minmax_line(struct box *first,
 		if (b->object || (b->flags & REPLACE_DIM)) {
 			if (b->object) {
 				int temp_height = height;
-				layout_get_object_dimensions(b,
+				layout_get_object_dimensions(
+						&content->unit_len_ctx, b,
 						&width, &temp_height,
 						INT_MIN, INT_MAX,
 						INT_MIN, INT_MAX);
@@ -947,7 +957,8 @@ static void layout_minmax_block(
 			min = html_get_box_tree(block->object)->min_width;
 			max = html_get_box_tree(block->object)->max_width;
 		} else {
-			min = max = content_get_width(block->object);
+			min = max = html_object_width(&content->unit_len_ctx,
+					block->object);
 		}
 
 		block->flags |= HAS_HEIGHT;
@@ -1505,7 +1516,8 @@ layout_block_find_dimensions(
 	if (box->object && !(box->flags & REPLACE_DIM) &&
 			content_get_type(box->object) != CONTENT_HTML) {
 		/* block-level replaced element, see 10.3.4 and 10.6.2 */
-		layout_get_object_dimensions(box, &width, &height,
+		layout_get_object_dimensions(unit_len_ctx, box,
+				&width, &height,
 				min_width, max_width, min_height, max_height);
 	}
 
@@ -2423,12 +2435,12 @@ layout_text_box_split(html_content *content,
  * Compute dimensions of box, margins, paddings, and borders for a floating
  * element using shrink-to-fit. Also used for inline-blocks.
  *
- * \param  unit_len_ctx          CSS length conversion context for document.
+ * \param  unit_len_ctx     CSS length conversion context for document.
  * \param  available_width  Max width available in pixels
- * \param  style	    Box's style
- * \param  box		    Box for which to find dimensions
- *				Box margins, borders, paddings, width and
- *				height are updated.
+ * \param  style            Box's style
+ * \param  box              Box for which to find dimensions
+ *                            Box margins, borders, paddings, width and
+ *                            height are updated.
  */
 static void
 layout_float_find_dimensions(
@@ -2470,7 +2482,8 @@ layout_float_find_dimensions(
 			content_get_type(box->object) != CONTENT_HTML) {
 		/* Floating replaced element, with intrinsic width or height.
 		 * See 10.3.6 and 10.6.2 */
-		layout_get_object_dimensions(box, &width, &height,
+		layout_get_object_dimensions(unit_len_ctx, box,
+				&width, &height,
 				min_width, max_width, min_height, max_height);
 	} else if (box->gadget && (box->gadget->type == GADGET_TEXTBOX ||
 			box->gadget->type == GADGET_PASSWORD ||
@@ -2937,7 +2950,8 @@ layout_line(struct box *first,
 				NULL, NULL, NULL);
 
 		if (b->object && !(b->flags & REPLACE_DIM)) {
-			layout_get_object_dimensions(b, &b->width, &b->height,
+			layout_get_object_dimensions(&content->unit_len_ctx,
+					b, &b->width, &b->height,
 					min_width, max_width,
 					min_height, max_height);
 		} else if (b->flags & IFRAME) {
@@ -3541,7 +3555,8 @@ bool layout_block_context(
 		int temp_width = block->width;
 		if (!layout_block_object(block))
 			return false;
-		layout_get_object_dimensions(block, &temp_width,
+		layout_get_object_dimensions(&content->unit_len_ctx,
+				block, &temp_width,
 				&block->height, INT_MIN, INT_MAX,
 				INT_MIN, INT_MAX);
 		return true;
@@ -4413,11 +4428,13 @@ layout_lists(const html_content *content, struct box *box)
 				}
 			}
 			if (marker->object) {
-				marker->width =
-					content_get_width(marker->object);
+				marker->width = html_object_width(
+						&content->unit_len_ctx,
+						marker->object);
 				marker->x = -marker->width;
-				marker->height =
-					content_get_height(marker->object);
+				marker->height = html_object_height(
+						&content->unit_len_ctx,
+						marker->object);
 				marker->y = (line_height(
 						&content->unit_len_ctx,
 						marker->style) -
