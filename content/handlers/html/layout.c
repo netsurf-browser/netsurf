@@ -131,10 +131,11 @@ static void layout_minmax_block(
  * See CSS 2.1 sections 10.3 and 10.6.
  */
 static void
-layout_get_object_dimensions(struct box *box,
-			     int *width, int *height,
-			     int min_width, int max_width,
-			     int min_height, int max_height)
+layout_get_object_dimensions(
+		struct box *box,
+		int *width, int *height,
+		int min_width, int max_width,
+		int min_height, int max_height)
 {
 	assert(box->object != NULL);
 	assert(width != NULL && height != NULL);
@@ -1136,12 +1137,13 @@ static void layout_minmax_block(
  * \return  next box that current margin collapses to, or NULL if none.
  */
 static struct box*
-layout_next_margin_block(const css_unit_ctx *unit_len_ctx,
-			 struct box *box,
-			 struct box *block,
-			 int viewport_height,
-			 int *max_pos_margin,
-			 int *max_neg_margin)
+layout_next_margin_block(
+		const css_unit_ctx *unit_len_ctx,
+		struct box *box,
+		struct box *block,
+		int viewport_height,
+		int *max_pos_margin,
+		int *max_neg_margin)
 {
 	assert(block != NULL);
 
@@ -1481,12 +1483,13 @@ layout_solve_width(struct box *box,
  * See CSS 2.1 10.3.3, 10.3.4, 10.6.2, and 10.6.3.
  */
 static void
-layout_block_find_dimensions(const css_unit_ctx *unit_len_ctx,
-			     int available_width,
-			     int viewport_height,
-			     int lm,
-			     int rm,
-			     struct box *box)
+layout_block_find_dimensions(
+		const css_unit_ctx *unit_len_ctx,
+		int available_width,
+		int viewport_height,
+		int lm,
+		int rm,
+		struct box *box)
 {
 	int width, max_width, min_width;
 	int height, max_height, min_height;
@@ -4466,13 +4469,14 @@ layout_lists(const html_content *content, struct box *box)
  * See CSS 2.1 9.3.2. containing_block must have width and height.
  */
 static void
-layout_compute_offsets(const css_unit_ctx *unit_len_ctx,
-		       struct box *box,
-		       struct box *containing_block,
-		       int *top,
-		       int *right,
-		       int *bottom,
-		       int *left)
+layout_compute_offsets(
+		const css_unit_ctx *unit_len_ctx,
+		struct box *box,
+		struct box *containing_block,
+		int *top,
+		int *right,
+		int *bottom,
+		int *left)
 {
 	uint32_t type;
 	css_fixed value = 0;
