@@ -360,7 +360,7 @@ html_object_callback(hlcache_handle *object,
 							box->width / w;
 				}
 
-				if (h != 0 && box->height != w) {
+				if (h != 0 && box->height != h) {
 					/* Not showing image at intrinsic
 					 * height; need to scale the redraw
 					 * request area. */
