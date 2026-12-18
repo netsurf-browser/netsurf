@@ -502,7 +502,7 @@ ami_bitmap(struct gui_globals *glob, int x, int y, int width, int height, struct
 		} else {
 #endif
 			tag = BLITA_MaskPlane;
-			if ((tag_data = (ULONG)ami_bitmap_get_mask(bitmap, width, height, tbm)))
+			if ((tag_data = (ULONG)ami_bitmap_get_mask(bitmap, width, height, tbm, glob->palette_mapped)))
 				minterm = MINTERM_SRCMASK;
 
 #ifdef __amigaos4__
@@ -1075,7 +1075,7 @@ ami_bitmap_tile(const struct redraw_context *ctx,
 		}
 	} else {
 #endif
-		if((tag_data = (ULONG)ami_bitmap_get_mask(bitmap, width, height, tbm))) {
+		if((tag_data = (ULONG)ami_bitmap_get_mask(bitmap, width, height, tbm, glob->palette_mapped))) {
 			tag = BLITA_MaskPlane;
 			minterm = MINTERM_SRCMASK;
 		}

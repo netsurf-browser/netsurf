@@ -2540,7 +2540,7 @@ static void gui_window_set_icon(struct gui_window *g, struct hlcache_handle *ico
 			} else {
 				tag = BLITA_MaskPlane;
 #endif
-				tag_data = (ULONG)ami_bitmap_get_mask(icon_bitmap, 16, 16, bm);
+				tag_data = (ULONG)ami_bitmap_get_mask(icon_bitmap, 16, 16, bm, ami_plot_screen_is_palettemapped());
 				minterm = MINTERM_SRCMASK;
 #ifdef __amigaos4__
 			}
