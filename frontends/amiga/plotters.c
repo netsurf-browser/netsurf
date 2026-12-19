@@ -118,6 +118,8 @@ struct gui_globals *ami_plot_ra_alloc(ULONG width, ULONG height, bool force32bit
 
 	struct gui_globals *gg = malloc(sizeof(struct gui_globals));
 
+	if(gg == NULL) return NULL;
+
 	if(force32bit == false) depth = GetBitMapAttr(scrn->RastPort.BitMap, BMA_DEPTH);
 	NSLOG(netsurf, INFO, "Screen depth = %d", depth);
 
@@ -179,11 +181,20 @@ struct gui_globals *ami_plot_ra_alloc(ULONG width, ULONG height, bool force32bit
 		gg->bm = ami_rtg_allocbitmap(width, height, 32, 0, friend, RGBFB_A8R8G8B8);
 	}
 
-	if(!gg->bm) amiga_warn_user("NoMemory","");
-
+	if(!gg->bm) {
+		amiga_warn_user("NoMemory","");
+		free(gg);
+		return NULL;
+	}
+	
 	gg->rp = malloc(sizeof(struct RastPort));
-	if(!gg->rp) amiga_warn_user("NoMemory","");
-
+	if(!gg->rp) {
+		amiga_warn_user("NoMemory","");
+		ami_rtg_freebitmap(gg->bm);
+		free(gg);
+		return NULL;
+	}
+	
 	InitRastPort(gg->rp);
 	gg->rp->BitMap = gg->bm;
 
@@ -923,7 +934,7 @@ ami_path(const struct redraw_context *ctx,
 			p_c.y = p[i+6];
 
 			for (int t = 0; t <= 10; t += 1) {
-				ami_bezier(&cur_p, &p_a, &p_b, &p_c, (float)(t / 10), &p_r);
+				ami_bezier(&cur_p, &p_a, &p_b, &p_c, (float)(t / 10.0f), &p_r);
 				if (pstyle->fill_colour != NS_TRANSPARENT) {
 					if (AreaDraw(glob->rp, p_r.x, p_r.y) == -1) {
 						NSLOG(netsurf, INFO,

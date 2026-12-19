@@ -312,7 +312,7 @@ void amiga_bitmap_modified(void *bitmap)
 #endif
 
 	if(bm->nativebm) ami_rtg_freebitmap(bm->nativebm);
-	if(bm->native_mask) FreeRaster(bm->native_mask, bm->width, bm->height);
+	if(bm->native_mask) FreeRaster(bm->native_mask, bm->native_mask_w, bm->height);
 	if(bm->scaled_nativebm) ami_rtg_freebitmap(bm->scaled_nativebm);
 	if(bm->scaled_mask) FreeRaster(bm->scaled_mask, bm->scaled_mask_w, bm->scaled_mask_h);
 	bm->nativebm = NULL;
@@ -507,16 +507,18 @@ static inline struct BitMap *ami_bitmap_get_guigfx(struct bitmap *bitmap,
 										GGFX_DestHeight, height,
 										TAG_DONE);
 
+		if(picture == NULL) {
+			amiga_warn_user("BMConvErr", NULL);
+			ami_rtg_freebitmap(tbm);
+			return NULL;
+		}
+		
 		if((!bitmap->opaque) && nsoption_bool(invert_alpha)) {
 			/* invert alpha */
 			unsigned char *bmbuffer = amiga_bitmap_get_buffer(bitmap);
 			for(int i = 0; i < (bitmap->width * bitmap->height * 4); i+=4) {
 				bmbuffer[i] = 255 - bmbuffer[i];
 			}
-		}
-
-		if(picture == NULL) {
-			amiga_warn_user("BMConvErr", NULL);
 		}
 
 		/* Alpha-blend the image to the provided background colour.
@@ -554,10 +556,14 @@ static inline struct BitMap *ami_bitmap_get_guigfx(struct bitmap *bitmap,
 			(nsoption_int(cache_bitmaps) >= 1)))) {
 				
 		if((bitmap->width == width) && (bitmap->height == height)) {
+			if(bitmap->nativebm && bitmap->nativebm != tbm)
+				ami_rtg_freebitmap(bitmap->nativebm);
 			bitmap->nativebm = tbm;
 			bitmap->nativebmwidth = width;
 			bitmap->nativebmheight = height;
 		} else {
+			if(bitmap->scaled_nativebm && bitmap->scaled_nativebm != tbm)
+				ami_rtg_freebitmap(bitmap->scaled_nativebm);
 			bitmap->scaled_nativebm = tbm;
 			bitmap->scaled_nativebmwidth = width;
 			bitmap->scaled_nativebmheight = height;
@@ -870,7 +876,7 @@ static nserror bitmap_render(struct bitmap *bitmap, struct hlcache_handle *conte
 	plot_height = ((plot_width * bitmap->height) + (bitmap->width / 2)) /
 			bitmap->width;
 
-	bm_globals = ami_plot_ra_alloc(bitmap->width, bitmap->height, true, false);
+	bm_globals = ami_plot_ra_alloc(bitmap->width, bitmap->height, false, false);
 	ami_clearclipreg(bm_globals);
 
 	struct redraw_context ctx = {
