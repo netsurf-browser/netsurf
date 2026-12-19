@@ -20,11 +20,23 @@
  * Abstract RTG functions for newer/older/non-P96 systems
  */
 
+#ifndef __amigaos4__
+#include <graphics/gfxbase.h>
+#endif
+
 #include "amiga/rtg.h"
 
 struct BitMap *ami_rtg_allocbitmap(ULONG width, ULONG height, ULONG depth,
 	ULONG flags, struct BitMap *friend, RGBFTYPE format)
 {
+#ifndef __amigaos4__
+	/* A bug in BltMaskBitMapRastPort priot to v45
+	 * causes issues with interlevaed bitmaps */
+	if(GfxBase->LibNode.lib_Version >= 45) {
+		flags |= BMF_INTERLEAVED;
+	}
+#endif
+
 	if(P96Base == NULL) {
 		return AllocBitMap(width, height, depth, flags, friend);
 	} else {
