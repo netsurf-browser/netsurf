@@ -737,7 +737,9 @@ static inline struct BitMap *ami_bitmap_get_truecolour(struct bitmap *bitmap,
 static PLANEPTR ami_bitmap_get_mask_scaled(struct bitmap *bitmap, int width,
 			int height, bool palette_mapped)
 {
+#ifndef NOCLUTSCALEDMASK
 	if(palette_mapped == true) return NULL;
+#endif
 
 	if(bitmap->scaled_mask && (bitmap->scaled_mask_w == width) && (bitmap->scaled_mask_h == height))
 		return bitmap->scaled_mask;
