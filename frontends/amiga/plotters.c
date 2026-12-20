@@ -167,7 +167,7 @@ struct gui_globals *ami_plot_ra_alloc(ULONG width, ULONG height, bool force32bit
 	gg->tmprasbuf = ami_memory_chip_alloc(width * height);
 
 	if(gg->palette_mapped == true) {
-		gg->bm = AllocBitMap(width, height, depth, 0, friend);
+		gg->bm = ami_rtg_allocbitmap(width, height, depth, 0, friend, RGBFB_CLUT);
 	} else {
 #ifdef __amigaos4__
 		/* Screen depth is reported as 24 even when it's actually 32-bit.
