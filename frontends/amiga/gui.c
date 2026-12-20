@@ -1425,7 +1425,6 @@ static char **ami_gui_commandline(int *restrict argc, char ** argv,
 		NSLOG(netsurf, INFO, "ReadArgs failed to parse command line");
 	}
 
-	FreeArgs(args);
 	return NULL;
 }
 
