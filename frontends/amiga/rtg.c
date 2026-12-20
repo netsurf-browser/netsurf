@@ -30,8 +30,8 @@ struct BitMap *ami_rtg_allocbitmap(ULONG width, ULONG height, ULONG depth,
 	ULONG flags, struct BitMap *friend, RGBFTYPE format)
 {
 #ifndef __amigaos4__
-	/* A bug in BltMaskBitMapRastPort priot to v45
-	 * causes issues with interlevaed bitmaps */
+	/* A bug in BltMaskBitMapRastPort prior to v45
+	 * causes issues with interleaved bitmaps */
 	if(GfxBase->LibNode.lib_Version >= 45) {
 		flags |= BMF_INTERLEAVED;
 	}
@@ -40,6 +40,7 @@ struct BitMap *ami_rtg_allocbitmap(ULONG width, ULONG height, ULONG depth,
 	if(P96Base == NULL) {
 		return AllocBitMap(width, height, depth, flags, friend);
 	} else {
+		if(depth <= 8) format = RGBFB_CLUT;
 		return p96AllocBitMap(width, height, depth, flags, friend, format);
 	}
 }
