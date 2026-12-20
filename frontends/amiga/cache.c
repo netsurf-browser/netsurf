@@ -68,6 +68,9 @@ static void ami_cache_cleanup(struct ami_cache_lst *cache_list)
 	struct ami_cache_node *nnode;
 	struct TimeVal curtime;
 
+	/* reschedule to run in five minutes */
+	ami_schedule(300000, (void *)ami_cache_cleanup, cache_list);
+
 	node = (struct ami_cache_node *)GetFirstSkipNode(cache_list->list);
 	if(node == NULL) return;
 
@@ -89,9 +92,6 @@ static void ami_cache_cleanup(struct ami_cache_lst *cache_list)
 			}
 		}
 	} while((node = nnode));
-
-	/* reschedule to run in five minutes */
-	ami_schedule(300000, (void *)ami_cache_cleanup, cache_list);
 }
 #else
 static void ami_cache_cleanup(struct ami_cache_lst *cache_list)
@@ -100,6 +100,9 @@ static void ami_cache_cleanup(struct ami_cache_lst *cache_list)
 	struct nsObject *nnode;
 	struct ami_cache_node *fnode;
 	struct TimeVal curtime;
+
+	/* reschedule to run in five minutes */
+	ami_schedule(300000, (void *)ami_cache_cleanup, cache_list);
 
 	if(IsMinListEmpty(cache_list->list)) return;
 
@@ -125,9 +128,6 @@ static void ami_cache_cleanup(struct ami_cache_lst *cache_list)
 			}
 		}
 	} while((node=nnode));
-
-	/* reschedule to run in five minutes */
-	ami_schedule(300000, (void *)ami_cache_cleanup, cache_list);
 }
 #endif
 
@@ -246,9 +246,13 @@ struct ami_cache_node *ami_cache_alloc_entry(struct ami_cache_lst *cache_list, c
 	if(nodedata == NULL) {
 		lwc_string_unref(lws);
 		return NULL;
-	}	
+	}
 #else
 	nodedata = ami_memory_itempool_alloc(pool_cache, sizeof(struct ami_cache_node));
+	
+	nodedata->nsobj = NULL;
+	nodedata->key = NULL;
+	nodedata->userdata = NULL;
 #endif
 
 	if(cache_list->cleanup) GetSysTime(&nodedata->lastused);

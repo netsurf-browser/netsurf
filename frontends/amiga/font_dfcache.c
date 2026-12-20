@@ -104,6 +104,7 @@ void ami_font_dfcache_insert(struct ami_cache_node *nodedata, const char *font, 
 
 void ami_font_dfcache_fini(void)
 {
+	in_use_font = NULL;
 	ami_cache_fini(ami_font_dfcache_list);
 	ami_font_dfcache_list = NULL;
 }

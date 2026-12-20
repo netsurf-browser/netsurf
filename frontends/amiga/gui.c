@@ -915,6 +915,10 @@ static void ami_gui_resources_free(void)
 	FreeSysObject(ASOT_PORT, appport);
 	FreeSysObject(ASOT_PORT, sport);
 	FreeSysObject(ASOT_PORT, schedulermsgport);
+
+	/* Clear redraw message port */
+	struct Message *msg = NULL;
+	while((msg = GetMsg(redrawmsgport))) FreeVec(msg);
 	FreeSysObject(ASOT_PORT, redrawmsgport);
 }
 
@@ -3502,6 +3506,7 @@ static void ami_handle_redrawmsg(void)
 	
 	while((redrawmsg = (struct ami_gui_redraw_msg *)GetMsg(redrawmsgport))) {
 		struct gui_window_2 *gwin = redrawmsg->gwin;
+		int type = redrawmsg->type;
 		
 #ifdef __amigaos4__
 		FreeSysObject(ASOT_MESSAGE, redrawmsg);
@@ -3509,7 +3514,7 @@ static void ami_handle_redrawmsg(void)
 		FreeVec(redrawmsg);
 #endif
 		
-		switch(redrawmsg->type) {
+		switch(type) {
 			case AMI_REDRAWTYPE_BROWSER:
 				ami_schedule_redraw(gwin, true);
 			break;
@@ -4031,9 +4036,6 @@ static void gui_quit(void)
 	ami_ctxmenu_free();
 	ami_menu_free_glyphs();
 
-	NSLOG(netsurf, INFO, "Freeing mouse pointers");
-	ami_mouse_pointers_free();
-
 	ami_file_req_free();
 	ami_openurl_close();
 #ifdef __amigaos4__
@@ -4041,6 +4043,9 @@ static void gui_quit(void)
 #endif
 
 	FreeObjList(window_list);
+
+	NSLOG(netsurf, INFO, "Freeing mouse pointers");
+	ami_mouse_pointers_free();
 
 	ami_clipboard_free();
 	

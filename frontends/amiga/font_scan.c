@@ -383,34 +383,36 @@ static ULONG ami_font_scan_load(const char *filename, lwc_string **glypharray)
 		A_FONT
 	};
 
-	rargs = AllocDosObjectTags(DOS_RDARGS, TAG_DONE);
+	if((rargs = AllocDosObjectTags(DOS_RDARGS, TAG_DONE))) {
 
-	if((fh = FOpen(filename, MODE_OLDFILE, 0))) {
-		NSLOG(netsurf, INFO, "Loading font glyph cache from %s",
-		      filename);
+		if((fh = FOpen(filename, MODE_OLDFILE, 0))) {
+			NSLOG(netsurf, INFO, "Loading font glyph cache from %s",
+				  filename);
 
-		while(FGets(fh, (STRPTR)&buffer, 256) != 0)
-		{
-			rargs->RDA_Source.CS_Buffer = (char *)&buffer;
-			rargs->RDA_Source.CS_Length = 256;
-			rargs->RDA_Source.CS_CurChr = 0;
-
-			rargs->RDA_DAList = NULL;
-			rargs->RDA_Buffer = NULL;
-			rargs->RDA_BufSiz = 0;
-			rargs->RDA_ExtHelp = NULL;
-			rargs->RDA_Flags = 0;
-
-			if(ReadArgs(template, rarray, rargs))
+			while(FGets(fh, (STRPTR)&buffer, 256) != 0)
 			{
-				lerror = lwc_intern_string((const char *)rarray[A_FONT],
-							strlen((const char *)rarray[A_FONT]),
-							&glypharray[strtoul((const char *)rarray[A_CODE], NULL, 0)]);
-				if(lerror != lwc_error_ok) continue;
-				found++;
+				rargs->RDA_Source.CS_Buffer = (char *)&buffer;
+				rargs->RDA_Source.CS_Length = 256;
+				rargs->RDA_Source.CS_CurChr = 0;
+
+				rargs->RDA_DAList = NULL;
+				rargs->RDA_Buffer = NULL;
+				rargs->RDA_BufSiz = 0;
+				rargs->RDA_ExtHelp = NULL;
+				rargs->RDA_Flags = 0;
+
+				if(ReadArgs(template, rarray, rargs))
+				{
+					lerror = lwc_intern_string((const char *)rarray[A_FONT],
+								strlen((const char *)rarray[A_FONT]),
+								&glypharray[strtoul((const char *)rarray[A_CODE], NULL, 0)]);
+					if(lerror != lwc_error_ok) continue;
+					found++;
+				}
 			}
+			FClose(fh);
 		}
-		FClose(fh);
+		FreeDosObject(DOS_RDARGS, rargs);
 	}
 
 	return found;

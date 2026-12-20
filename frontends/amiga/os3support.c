@@ -225,6 +225,7 @@ struct OutlineFont *OpenOutlineFont(STRPTR fileName, struct List *list, ULONG fl
 	if(fh == 0) {
 		NSLOG(netsurf, INFO, "Unable to open FONT %s", fontpath);
 		FreeVec(fontpath);
+		if(p) *p = '.';
 		return NULL;
 	}
 
@@ -232,6 +233,7 @@ struct OutlineFont *OpenOutlineFont(STRPTR fileName, struct List *list, ULONG fl
 		NSLOG(netsurf, INFO, "Unable to read FONT %s", fontpath);
 		FreeVec(fontpath);
 		Close(fh);
+		if(p) *p = '.';
 		return NULL;
 	}
 
@@ -240,6 +242,7 @@ struct OutlineFont *OpenOutlineFont(STRPTR fileName, struct List *list, ULONG fl
 	if(fch.fch_FileID != OFCH_ID) {
 		NSLOG(netsurf, INFO, "%s is not an outline font!", fontpath);
 		FreeVec(fontpath);
+		if(p) *p = '.';
 		return NULL;
 	}
 

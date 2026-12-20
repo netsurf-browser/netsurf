@@ -406,6 +406,8 @@ void ami_mouse_pointers_free(void)
 
 	for(i=0;i<=AMI_LASTPOINTER;i++)
 	{
+		if(mouseptrobj[i]) DisposeObject(mouseptrobj[i]);
+		
 		if(mouseptrbm[i])
 		{
 			FreeRaster(mouseptrbm[i]->Planes[0],32,32);
