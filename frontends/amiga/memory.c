@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include "amiga/memory.h"
 #include "amiga/os3support.h"
+#include "amiga/gui.h"
 #include "amiga/schedule.h"
 #include "content/llcache.h"
 #include "utils/log.h"
@@ -127,39 +128,20 @@ void ami_memory_slab_dump(BPTR fh)
 }
 
 /* Low memory handler */
-static void ami_memory_low_mem_handler(void *p)
+void ami_memory_low_mem_handler(void)
 {
-	if(low_mem_status == PURGE_STEP1) {
-		NSLOG(netsurf, INFO, "Purging llcache");
-		llcache_clean(true);
-		low_mem_status = PURGE_DONE_STEP1;
-	}
+	NSLOG(netsurf, INFO, "Purging llcache");
+	llcache_clean(true);
 
-	if(low_mem_status == PURGE_STEP2) {
-		NSLOG(netsurf, INFO, "Purging unused slabs");
-		__free_unused_slabs();
-		low_mem_status = PURGE_DONE_STEP2;
-	}
+	NSLOG(netsurf, INFO, "Purging unused slabs");
+	__free_unused_slabs();
 }
 
 static ASM ULONG ami_memory_handler(REG(a0, struct MemHandlerData *mhd), REG(a1, void *userdata), REG(a6, struct ExecBase *execbase))
 {
-	if(low_mem_status == PURGE_DONE_STEP2) {
-		low_mem_status = PURGE_NONE;
-		return MEM_ALL_DONE;
-	}
+	ami_gui_send_hook_msg(AMI_HMSG_LOWMEM, NULL);
 
-	if(low_mem_status == PURGE_DONE_STEP1) {
-		low_mem_status = PURGE_STEP2;
-	}
-
-	if(low_mem_status == PURGE_NONE) {
-		low_mem_status = PURGE_STEP1;
-	}
-
-	ami_schedule(1, ami_memory_low_mem_handler, NULL);
-
-	return MEM_TRY_AGAIN;
+	return MEM_DID_NOTHING;
 }
  
 struct Interrupt *ami_memory_init(void)

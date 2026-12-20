@@ -243,12 +243,6 @@ enum
 	GID_LAST
 };
 
-enum {
-	AMI_REDRAWTYPE_BROWSER,
-	AMI_REDRAWTYPE_FAVICON,
-	AMI_REDRAWTYPE_THROBBER
-};
-
 struct gui_window_2 {
 	struct ami_generic_window w;
 	struct Window *win;
@@ -336,7 +330,7 @@ struct ami_gui_tb_userdata {
 	int items;
 };
 
-struct ami_gui_redraw_msg {
+struct ami_gui_hook_msg {
 	struct Message msg;
 	int type;
 	struct gui_window_2 *gwin;
@@ -349,7 +343,7 @@ static struct gui_window *cur_gw = NULL;
 
 static bool ami_quit = false;
 
-static struct MsgPort *redrawmsgport = NULL;
+static struct MsgPort *hookmsgport = NULL;
 static struct MsgPort *schedulermsgport = NULL;
 static struct MsgPort *appport;
 #ifdef __amigaos4__
@@ -918,8 +912,8 @@ static void ami_gui_resources_free(void)
 
 	/* Clear redraw message port */
 	struct Message *msg = NULL;
-	while((msg = GetMsg(redrawmsgport))) FreeVec(msg);
-	FreeSysObject(ASOT_PORT, redrawmsgport);
+	while((msg = GetMsg(hookmsgport))) FreeVec(msg);
+	FreeSysObject(ASOT_PORT, hookmsgport);
 }
 
 static bool ami_gui_resources_open(void)
@@ -940,7 +934,7 @@ static bool ami_gui_resources_open(void)
 							ASO_NoTrack, FALSE,
 							TAG_DONE))) return false;
 
-    if(!(redrawmsgport = AllocSysObjectTags(ASOT_PORT,
+    if(!(hookmsgport = AllocSysObjectTags(ASOT_PORT,
 							ASO_NoTrack, FALSE,
 							TAG_DONE))) return false;
 
@@ -3500,30 +3494,35 @@ static void ami_handle_appmsg(void)
 	}
 }
 
-static void ami_handle_redrawmsg(void)
+static void ami_handle_hookmsg(void)
 {
-	struct ami_gui_redraw_msg *redrawmsg;
+	struct ami_gui_hook_msg *hookmsg;
 	
-	while((redrawmsg = (struct ami_gui_redraw_msg *)GetMsg(redrawmsgport))) {
-		struct gui_window_2 *gwin = redrawmsg->gwin;
-		int type = redrawmsg->type;
+	while((hookmsg = (struct ami_gui_hook_msg *)GetMsg(hookmsgport))) {
+		struct gui_window_2 *gwin = hookmsg->gwin;
+		int type = hookmsg->type;
 		
 #ifdef __amigaos4__
-		FreeSysObject(ASOT_MESSAGE, redrawmsg);
+		FreeSysObject(ASOT_MESSAGE, hookmsg);
 #else
-		FreeVec(redrawmsg);
+		FreeVec(hookmsg);
 #endif
 		
 		switch(type) {
-			case AMI_REDRAWTYPE_BROWSER:
+			case AMI_HMSG_REDRAWTYPE_BROWSER:
 				ami_schedule_redraw(gwin, true);
 			break;
-			case AMI_REDRAWTYPE_FAVICON:
+			case AMI_HMSG_REDRAWTYPE_FAVICON:
 				ami_schedule(0, ami_gui_refresh_favicon, gwin);
 			break;
-			case AMI_REDRAWTYPE_THROBBER:
+			case AMI_HMSG_REDRAWTYPE_THROBBER:
 				ami_throbber_redraw_schedule(0, gwin->gw);
 			break;
+#ifndef __amigaos4__
+			case AMI_HMSG_LOWMEM:
+				ami_memory_low_mem_handler();
+			break;
+#endif
 		}
 	}
 }
@@ -3621,7 +3620,7 @@ void ami_get_msg(void)
 	ULONG winsignal = 1L << sport->mp_SigBit;
 	ULONG appsig = 1L << appport->mp_SigBit;
 	ULONG schedulesig = 1L << schedulermsgport->mp_SigBit;
-	ULONG redrawsig = 1L << redrawmsgport->mp_SigBit;
+	ULONG redrawsig = 1L << hookmsgport->mp_SigBit;
 	ULONG ctrlcsig = SIGBREAKF_CTRL_C;
 	uint32 signal = 0;
 	fd_set read_fd_set, write_fd_set, except_fd_set;
@@ -3658,7 +3657,7 @@ void ami_get_msg(void)
 	}
 
 	if(signal & redrawsig)
-		ami_handle_redrawmsg();
+		ami_handle_hookmsg();
 
 	if(signal & winsignal)
 		while(ami_handle_msg());
@@ -6049,31 +6048,32 @@ static nserror gui_window_set_url(struct gui_window *g, nsurl *url)
 	return NSERROR_OK;
 }
 
-static void ami_gui_send_redraw_msg(int type, struct gui_window_2 *gwin)
+/* Send a message to the main process */
+void ami_gui_send_hook_msg(int type, struct gui_window_2 *gwin)
 {
 #ifdef __amigaos4__
-	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocSysObjectTags(ASOT_MESSAGE,
-			ASOMSG_Size, sizeof(struct ami_gui_redraw_msg),
+	struct ami_gui_hook_msg *rmsg = (struct ami_gui_hook_msg *)AllocSysObjectTags(ASOT_MESSAGE,
+			ASOMSG_Size, sizeof(struct ami_gui_hook_msg),
 			ASO_NoTrack, TRUE,
 			TAG_END);
 #else
-	struct ami_gui_redraw_msg *rmsg = (struct ami_gui_redraw_msg *)AllocVec(sizeof(struct ami_gui_redraw_msg), MEMF_CLEAR);
+	struct ami_gui_hook_msg *rmsg = (struct ami_gui_hook_msg *)AllocVec(sizeof(struct ami_gui_hook_msg), MEMF_CLEAR);
 #endif
 
-	if(rmsg == NULL) return 0;
+	if(rmsg == NULL) return;
 
 	rmsg->type = type;
 	rmsg->gwin = gwin;
 
 	Forbid();
-	PutMsg(redrawmsgport, (struct Message *)rmsg);
+	PutMsg(hookmsgport, (struct Message *)rmsg);
 	Permit();
 }
 
 HOOKF(uint32, ami_set_favicon_render_hook, APTR, space, struct gpRender *)
 {
 	struct gui_window_2 *gwin = hook->h_Data;
-	ami_gui_send_redraw_msg(AMI_REDRAWTYPE_FAVICON, gwin);
+	ami_gui_send_hook_msg(AMI_HMSG_REDRAWTYPE_FAVICON, gwin);
 
 	return 0;
 }
@@ -6144,7 +6144,7 @@ static nserror gui_search_web_provider_update(const char *provider_name,
 HOOKF(uint32, ami_set_throbber_render_hook, APTR, space, struct gpRender *)
 {
 	struct gui_window_2 *gwin = hook->h_Data;
-	ami_gui_send_redraw_msg(AMI_REDRAWTYPE_THROBBER, gwin);
+	ami_gui_send_hook_msg(AMI_HMSG_REDRAWTYPE_THROBBER, gwin);
 
 	return 0;
 }
@@ -6152,7 +6152,7 @@ HOOKF(uint32, ami_set_throbber_render_hook, APTR, space, struct gpRender *)
 HOOKF(uint32, ami_gui_browser_render_hook, APTR, space, struct gpRender *)
 {
 	struct gui_window_2 *gwin = hook->h_Data;
-	ami_gui_send_redraw_msg(AMI_REDRAWTYPE_BROWSER, gwin);
+	ami_gui_send_hook_msg(AMI_HMSG_REDRAWTYPE_BROWSER, gwin);
 
 	return 0;
 }

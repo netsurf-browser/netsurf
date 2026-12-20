@@ -62,7 +62,10 @@ void *ami_memory_clear_alloc(size_t size, UBYTE value);
 void ami_memory_slab_dump(BPTR fh);
 struct Interrupt *ami_memory_init(void);
 void ami_memory_fini(struct Interrupt *memhandler);
-#endif
+
+/* low mem handler */
+void ami_memory_low_mem_handler(void);
+#endif //!__amigaos4__
 
 #endif //AMIGA_MEMORY_H
 

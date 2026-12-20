@@ -25,6 +25,8 @@
 #include <dos/dos.h>
 #include <devices/inputevent.h>
 
+#include "utils/errors.h"
+
 #include "netsurf/window.h"
 #include "netsurf/mouse.h"
 
@@ -45,6 +47,14 @@ enum {
 	AMI_GAD_URL,
 	AMI_GAD_SEARCH,
 	AMI_WIN_MAIN
+};
+
+/* messages sent from hook processes */
+enum {
+	AMI_HMSG_REDRAWTYPE_BROWSER,
+	AMI_HMSG_REDRAWTYPE_FAVICON,
+	AMI_HMSG_REDRAWTYPE_THROBBER,
+	AMI_HMSG_LOWMEM
 };
 
 struct find_window;
@@ -358,5 +368,11 @@ void ami_gui2_set_new_content(struct gui_window_2 *gwin, bool new_content);
  */
 STRPTR ami_gui2_get_ctxmenu_history_title(struct gui_window_2 *gwin, int id, const struct history_entry *entry);
 
+/**
+ *  Send a message to the main process
+ *  type = AMI_HMSG_#?
+ *  gwin = gui win to operate on 
+ */
+void ami_gui_send_hook_msg(int type, struct gui_window_2 *gwin);
 #endif
 
