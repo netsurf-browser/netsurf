@@ -97,6 +97,9 @@ NSOPTION_INTEGER(local_codeset, 0)
 /* Use ExtMem */
 NSOPTION_BOOL(use_extmem, true)
 
+/* Scale mode - use vertex/triangle scaling */
+NSOPTION_BOOL(scale_vertex, true)
+
 /* Don't invert alpha channel (guigfx) */
 NSOPTION_BOOL(invert_alpha, false)
 #else

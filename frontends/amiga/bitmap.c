@@ -60,11 +60,6 @@
 #include "amiga/rtg.h"
 #include "amiga/schedule.h"
 
-// enable use of "triangle mode" for scaling
-#ifndef AMI_NS_TRIANGLE_SCALING
-#define AMI_NS_TRIANGLE_SCALING 1
-#endif
-
 struct bitmap {
 	int width;
 	int height;
@@ -643,38 +638,40 @@ static inline struct BitMap *ami_bitmap_get_generic(struct bitmap *bitmap,
 									friendbm, AMI_BITMAP_FORMAT);
 #ifdef __amigaos4__
 		if(__builtin_expect(((GfxBase->LibNode.lib_Version >= 53) &&
-			(type == AMI_NSBM_TRUECOLOUR) &&
-			((bitmap->width > 10) && (bitmap->height > 10) && (width > 10) && (height > 10))), 1)) {
+			(type == AMI_NSBM_TRUECOLOUR)), 1)) {
 			/* AutoDoc says v52, but this function isn't in OS4.0, so checking for v53 (OS4.1)
 			 * Additionally, when we use friend BitMaps in non 32-bit modes it freezes the OS */
 
 			uint32 flags = 0;
-			uint32 err = COMPERR_Success;
-#ifdef AMI_NS_TRIANGLE_SCALING
-			struct vertex vtx[6];
-			VTX_RECT(0, 0, bitmap->width, bitmap->height, 0, 0, width, height);
+			uint32 err = COMPERR_Generic;
 
-			flags = COMPFLAG_HardwareOnly;
-			if(nsoption_bool(scale_quality) == true) flags |= COMPFLAG_SrcFilter;
+			if(__builtin_expect(nsoption_bool(scale_vertex) &&
+				((bitmap->width > 10) && (bitmap->height > 10) && (width > 10) && (height > 10)), 1)) {
+				struct vertex vtx[6];
+				VTX_RECT(0, 0, bitmap->width, bitmap->height, 0, 0, width, height);
+
+				flags = COMPFLAG_HardwareOnly;
+				if(nsoption_bool(scale_quality) == true) flags |= COMPFLAG_SrcFilter;
+				
+				err = CompositeTags(COMPOSITE_Src, tbm, scaledbm,
+							COMPTAG_VertexArray, vtx,
+							COMPTAG_VertexFormat, COMPVF_STW0_Present,
+							COMPTAG_NumTriangles, 2,
+							COMPTAG_Flags, flags,
+							COMPTAG_FriendBitMap, scrn->RastPort.BitMap,
+							TAG_DONE);
+
+				if (err != COMPERR_Success) {
+					NSLOG(netsurf, INFO,
+						  "Composite error %ld - falling back",
+						  err);
+					/* If it failed, do it again the way
+					 *  which works in software
+					 */
+				 }
+			}
 			
-			err = CompositeTags(COMPOSITE_Src, tbm, scaledbm,
-						COMPTAG_VertexArray, vtx,
-						COMPTAG_VertexFormat, COMPVF_STW0_Present,
-						COMPTAG_NumTriangles, 2,
-						COMPTAG_Flags, flags,
-						COMPTAG_FriendBitMap, scrn->RastPort.BitMap,
-						TAG_DONE);
-
 			if (err != COMPERR_Success) {
-				NSLOG(netsurf, INFO,
-				      "Composite error %ld - falling back",
-				      err);
-				/* If it failed, do it again the way
-				 *  which works in software
-				 */
-#else
-			{
-#endif
 				flags = 0;
 				if(nsoption_bool(scale_quality) == true) flags |= COMPFLAG_SrcFilter;
 
