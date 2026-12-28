@@ -322,7 +322,7 @@ export NETSURF_GTK_MAJOR
 MAKE=make
 
 # NetSurf GIT repositories
-NS_GIT="${REPO_BASE_URI:-git://git.netsurf-browser.org}"
+NS_GIT="${REPO_BASE_URI:-https://github.com/netsurf-browser}"
 
 # Buildsystem: everything depends on this
 NS_BUILDSYSTEM="buildsystem"
