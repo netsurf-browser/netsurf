@@ -13,7 +13,7 @@
   !define VERSIONMAJOR 3
 !endif
 !ifndef VERSIONMINOR
-  !define VERSIONMINOR 12
+  !define VERSIONMINOR 13
 !endif
 !ifndef VERSIONBUILD
   !define VERSIONBUILD 0
