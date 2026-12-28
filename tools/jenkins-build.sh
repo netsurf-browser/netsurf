@@ -91,7 +91,7 @@ case ${TARGET} in
 
     "haiku")
 	# NetSurf version number haiku needs it for package name
-	NETSURF_VERSION="3.13"
+	NETSURF_VERSION="3.14"
 	USE_RSYNC=1
 
 	case ${HOST} in

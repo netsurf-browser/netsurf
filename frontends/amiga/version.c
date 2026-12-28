@@ -26,7 +26,7 @@
  * problems created by "0" not being a valid AmigaOS revision number.
  */
 #define NETSURF_VERSION_MAJOR "3"
-#define NETSURF_VERSION_MINOR_EXTERNAL "13"
+#define NETSURF_VERSION_MINOR_EXTERNAL "14"
 #if defined(CI_BUILD)
 #define NETSURF_VERSION_MINOR NETSURF_VERSION_MINOR_EXTERNAL "0" CI_BUILD
 #else
