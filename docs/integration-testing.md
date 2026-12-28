@@ -14,7 +14,7 @@ are parsed and executed by the monkey driver script.
 
 There are very few tests within the NetSurf repository. The large
 majority of integration tests are instead held within the
-[netsurf-test](http://source.netsurf-browser.org/netsurf-test.git/)
+[netsurf-test](https://github.com/netsurf-browser/netsurf-test)
 repository.
 
 To allow more effective use of these tests additional infrastructure

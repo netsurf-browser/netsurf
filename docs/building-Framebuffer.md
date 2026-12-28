@@ -145,7 +145,7 @@
   From your workspace directory, run the following command to get the NetSurf
   source:
 
-     $ git clone git://git.netsurf-browser.org/netsurf.git
+     $ git clone https://github.com/netsurf-browser/netsurf.git
 
   And change to the 'netsurf' directory:
 
