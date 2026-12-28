@@ -22,7 +22,7 @@ Native build
 Grab a temporary env.sh
 -----------------------
 
-     $ wget https://git.netsurf-browser.org/netsurf.git/plain/docs/env.sh
+     $ wget https://raw.githubusercontent.com/netsurf-browser/netsurf/master/docs/env.sh
      $ unset HOST
      $ source env.sh
 
@@ -131,7 +131,7 @@ Getting a cross compiler set up
 We maintain cross compilation environments and an SDK for a number of
   platforms.  These may be found in our toolchains repository.
 
-      $ git clone git://git.netsurf-browser.org/toolchains
+      $ git clone https://github.com/netsurf-browser/toolchains
 
 Pre-built versions of the toolchains for 64bit x86 Debian systems are
   available via our [automated build and test

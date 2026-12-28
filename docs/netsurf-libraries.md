@@ -11,18 +11,18 @@
 
   Required:
 
-      $ git clone git://git.netsurf-browser.org/buildsystem
-      $ git clone git://git.netsurf-browser.org/libwapcaplet
-      $ git clone git://git.netsurf-browser.org/libparserutils
-      $ git clone git://git.netsurf-browser.org/libhubbub
-      $ git clone git://git.netsurf-browser.org/libcss
-      $ git clone git://git.netsurf-browser.org/libdom
-      $ git clone git://git.netsurf-browser.org/libnsbmp
-      $ git clone git://git.netsurf-browser.org/libnsgif
+      $ git clone https://github.com/netsurf-browser/buildsystem
+      $ git clone https://github.com/netsurf-browser/libwapcaplet
+      $ git clone https://github.com/netsurf-browser/libparserutils
+      $ git clone https://github.com/netsurf-browser/libhubbub
+      $ git clone https://github.com/netsurf-browser/libcss
+      $ git clone https://github.com/netsurf-browser/libdom
+      $ git clone https://github.com/netsurf-browser/libnsbmp
+      $ git clone https://github.com/netsurf-browser/libnsgif
 
   Optional:
 
-      $ git clone git://git.netsurf-browser.org/libsvgtiny
+      $ git clone https://github.com/netsurf-browser/libsvgtiny
 
 
   RISC OS front end
@@ -30,8 +30,8 @@
 
   Required:
 
-      $ git clone git://git.netsurf-browser.org/libpencil
-      $ git clone git://git.netsurf-browser.org/rufl
+      $ git clone https://github.com/netsurf-browser/libpencil
+      $ git clone https://github.com/netsurf-browser/librufl
 
 
   Framebuffer front end
@@ -39,7 +39,7 @@
 
   Required:
 
-      $ git clone git://git.netsurf-browser.org/libnsfb
+      $ git clone https://github.com/netsurf-browser/libnsfb
 
 
   Non RISC OS front ends
@@ -47,5 +47,5 @@
 
   Optional:
 
-      $ git clone git://git.netsurf-browser.org/librosprite
+      $ git clone https://github.com/netsurf-browser/librosprite
 
