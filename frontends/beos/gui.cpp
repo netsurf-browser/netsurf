@@ -867,8 +867,6 @@ static void gui_quit(void)
 	urldb_save(nsoption_charp(url_file));
 	//options_save_tree(hotlist,nsoption_charp(hotlist_file),messages_get("TreeHotlist"));
 
-	free(nsoption_charp(cookie_file));
-	free(nsoption_charp(cookie_jar));
 	beos_fetch_filetype_fin();
 	fetch_rsrc_unregister();
 }
