@@ -25,7 +25,9 @@ runs tests in monkey as defined in a yaml file
 import os
 import sys
 import getopt
+import pathlib
 import time
+from urllib.parse import urlsplit
 import yaml
 
 from monkeyfarmer import Browser
@@ -156,6 +158,14 @@ def assert_browser(ctx):
     assert not ctx['browser'].stopped
 
 
+def resolve_url(ctx, url):
+    if "testpath" in ctx and url is not None and not urlsplit(url).scheme:
+        # No scheme: resolve relative path
+        url = str(pathlib.Path(ctx["testpath"]).parent.resolve() / url)
+        url = f"file://{url}"
+    return url
+
+
 def conds_met(ctx, conds):
     # for each condition listed determine if they have been met
     #  efectively this is condition1 | condition2
@@ -236,7 +246,8 @@ def run_test_step_action_window_new(ctx, step):
     tag = step['tag']
     assert_browser(ctx)
     assert ctx['windows'].get(tag) is None
-    ctx['windows'][tag] = ctx['browser'].new_window(url=step.get('url'))
+    url = resolve_url(ctx, step.get('url'))
+    ctx['windows'][tag] = ctx['browser'].new_window(url=url)
 
 
 def run_test_step_action_window_close(ctx, step):
@@ -266,6 +277,7 @@ def run_test_step_action_navigate(ctx, step):
         url = repeat['values'][repeat['i']]
     else:
         url = None
+    url = resolve_url(ctx, url)
     assert url is not None
     tag = step['window']
     print(get_indent(ctx) + "        " + tag + " --> " + url)
@@ -661,6 +673,7 @@ def main(argv):
     path_monkey, path_test, wrapper = parse_argv(argv)
     plan = load_test_plan(path_test)
     ctx["monkey"] = path_monkey
+    ctx["testpath"] = path_test
     ctx["wrapper"] = wrapper
     run_test_plan(ctx, plan)
 
