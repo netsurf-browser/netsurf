@@ -269,6 +269,7 @@
 			(dest #user-options)
 			(append "theme:" #theme "\n")
 			(append "pubscreen_name:Workbench\n")
+			(append "log_filter:(cat:jserrors && level:CRITICAL)\n")
 		)
 
 		(if (= #hotlist-exist 0)
