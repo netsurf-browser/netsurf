@@ -164,7 +164,7 @@ struct gui_globals *ami_plot_ra_alloc(ULONG width, ULONG height, bool force32bit
 	gg->areabuf = malloc(AREA_SIZE);
 
 	/* OS3/AGA requires this to be in chip mem.  RTG would probably rather it wasn't. */
-	gg->tmprasbuf = ami_memory_chip_alloc(width * height);
+	gg->tmprasbuf = ami_memory_chip_alloc(RASSIZE(width, height));
 
 	if(gg->palette_mapped == true) {
 		gg->bm = ami_rtg_allocbitmap(width, height, depth, 0, friend, RGBFB_CLUT);
@@ -213,7 +213,7 @@ struct gui_globals *ami_plot_ra_alloc(ULONG width, ULONG height, bool force32bit
 	gg->rp->TmpRas = malloc(sizeof(struct TmpRas));
 	if((!gg->tmprasbuf) || (!gg->rp->TmpRas))	amiga_warn_user("NoMemory","");
 
-	InitTmpRas(gg->rp->TmpRas, gg->tmprasbuf, width * height);
+	InitTmpRas(gg->rp->TmpRas, gg->tmprasbuf, RASSIZE(width, height));
 
 	gg->shared_pens = NULL;
 	gg->managed_pen_list = false;
