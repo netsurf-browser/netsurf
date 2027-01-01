@@ -164,8 +164,16 @@ struct gui_globals *ami_plot_ra_alloc(ULONG width, ULONG height, bool force32bit
 	gg->areabuf = malloc(AREA_SIZE);
 
 	/* OS3/AGA requires this to be in chip mem.  RTG would probably rather it wasn't. */
-	gg->tmprasbuf = ami_memory_chip_alloc(RASSIZE(width, height));
-
+#ifndef __amigaos4__
+	if(P96Base == NULL) {
+		gg->tmprasbuf = ami_memory_chip_alloc(RASSIZE(width, height));
+	} else {
+#endif
+		gg->tmprasbuf = malloc(RASSIZE(width, height));
+#ifndef __amigaos4__
+	}
+#endif
+	
 	if(gg->palette_mapped == true) {
 		gg->bm = ami_rtg_allocbitmap(width, height, depth, 0, friend, RGBFB_CLUT);
 	} else {
@@ -279,7 +287,16 @@ void ami_plot_ra_free(struct gui_globals *gg)
 		free(gg->rp);
 	}
 
-	ami_memory_chip_free(gg->tmprasbuf);
+#ifndef __amigaos4__
+	if(P96Base == NULL) {
+		ami_memory_chip_free(gg->tmprasbuf);
+	} else {
+#endif
+		free(gg->tmprasbuf);
+#ifndef __amigaos4__
+	}
+#endif
+
 	free(gg->areabuf);
 	DisposeLayerInfo(gg->layerinfo);
 	if(gg->bm) ami_rtg_freebitmap(gg->bm);
